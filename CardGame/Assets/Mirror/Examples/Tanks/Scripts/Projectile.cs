@@ -1,16 +1,12 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace Mirror.Examples.Tanks
 {
     public class Projectile : NetworkBehaviour
     {
-        public float destroyAfter = 1;
+        public float destroyAfter = 2f;
         public Rigidbody rigidBody;
-        public float force = 1000;
-
-        [Header("Game Stats")]
-        public int damage;
-        public GameObject source;
+        public float force = 1000f;
 
         public override void OnStartServer()
         {
@@ -31,22 +27,20 @@ namespace Mirror.Examples.Tanks
             NetworkServer.Destroy(gameObject);
         }
 
-        // ServerCallback because we don't want a warning if OnTriggerEnter is
-        // called on the client
+        // ServerCallback because we don't want a warning
+        // if OnTriggerEnter is called on the client
         [ServerCallback]
-        void OnTriggerEnter(Collider co)
+        void OnTriggerEnter(Collider other)
         {
-            //Hit another player
-            if (co.tag.Equals("Player") && co.gameObject != source)
+            Debug.Log("Hit: " + other.name);
+            if (other.transform.parent.TryGetComponent(out Tank tank))
             {
-                //Apply damage
-                co.GetComponent<Tank>().health -= damage;
+                --tank.health;
+                if (tank.health == 0)
+                    NetworkServer.RemovePlayerForConnection(tank.netIdentity.connectionToClient, RemovePlayerOptions.Destroy);
 
-                //update score on source
-                source.GetComponent<Tank>().score += damage;
+                DestroySelf();
             }
-
-            NetworkServer.Destroy(gameObject);
         }
     }
 }

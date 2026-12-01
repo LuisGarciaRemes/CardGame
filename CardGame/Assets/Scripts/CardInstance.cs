@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Mirror;
@@ -38,7 +38,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     {
         if (m_player)
         {
-            if (m_currState == CardState.InHand && hasAuthority)
+            if (m_currState == CardState.InHand && isOwned)
             {
                 m_player.HideHighlightedCard();
                 m_currState = CardState.Selected;
@@ -217,7 +217,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     {
         m_starSpent = m_player.WasStarSpent();
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_canPlay = false;
             transform.GetComponent<CardUI>().SetOutlineColor(false);
@@ -246,7 +246,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     {
         GameStateManager.m_instance.SwapAttackingPlayer();
 
-        if (hasAuthority)
+        if (isOwned)
         {
 
             if (m_card.cardName.Contains("Block"))
@@ -298,7 +298,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
     public void NoResponse()
     {
-        if(hasAuthority)
+        if(isOwned)
         {
             if(m_player.GetOppPlayer().IsDazed())
             {
@@ -348,7 +348,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     private void SwitchPriority()
     {
         //Because a card instance will always have the localPlayer as its player reference.
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.SetCanPlayCards(false);
             m_player.SetAllUnplayable();
@@ -450,7 +450,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             val = 2;
         }
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.GainHealth(val);
             m_player.GetOppPlayer().AddStar(-1);
@@ -483,7 +483,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             Debug.LogError("Powered up version of belly bump");
         }
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.AddStar(1);
         }
@@ -526,7 +526,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     {
         if (m_starSpent)
         {
-            if(hasAuthority)
+            if(isOwned)
             {
                 m_player.GetOppPlayer().AddStar(-1);
             }
@@ -539,7 +539,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
         Debug.LogError("Kodiak Smash no response");
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.AddStar(1);
         }
@@ -570,7 +570,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
         if (m_starSpent)
         {
-            if (hasAuthority)
+            if (isOwned)
             {
                 //
             }
@@ -581,7 +581,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             Debug.LogError("Psych Up powered up");
         }
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.ResetDaze();
         }
@@ -611,7 +611,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
         if (m_starSpent)
         {
-            if (hasAuthority)
+            if (isOwned)
             {
                 //
             }
@@ -622,7 +622,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             Debug.LogError("Rising Uppercut powered up");
         }
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.AddStar(1);
         }
@@ -643,7 +643,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             Debug.LogError("Slip Counter powered up");
         }
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.GetOppPlayer().TakeDamage(m_card.cardDamage);
             m_player.AddStar(1);
@@ -675,7 +675,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             Debug.LogError("Squirrel Counter powered up");
         }
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.GetOppPlayer().TakeDamage(m_card.cardDamage);
             m_player.GetOppPlayer().AddStar(-1);
@@ -720,7 +720,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             Debug.LogError("Straight Lunge powered up");
         }
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.GetOppPlayer().AddStar(-val);
         }
@@ -738,7 +738,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
         if (m_starSpent)
         {
-            if (hasAuthority)
+            if (isOwned)
             {
                 //
             }
@@ -786,7 +786,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     {
         Debug.LogError("Jolt Haymaker no response");
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.GetOppPlayer().AddStar(-1);
         }
@@ -825,7 +825,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             val = 2;
         }
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.GainHealth(val);
         }
@@ -859,7 +859,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             Debug.LogError("Powered up version of fake out");
         }
 
-        if (hasAuthority)
+        if (isOwned)
         {
             m_player.GetOppPlayer().AddStar(-1);
         }

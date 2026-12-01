@@ -65,7 +65,7 @@ public class Deck : NetworkBehaviour
     [ClientRpc]
     public void RpcRemoveCardFromDeck()
     {
-        if (!hasAuthority)
+        if (!isOwned)
         {
             if (DeckList.Count > 0)
             {

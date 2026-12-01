@@ -45,18 +45,18 @@ public class PlayerManagerScript : NetworkBehaviour
     public override void OnStartClient()
     {
         base.OnStartClient();
-        if (hasAuthority)
+        if (isOwned)
         {
-            CmdCreateDeckAndDiscard(m_deckID = GameObject.Find("NetworkManager").GetComponent<NetworkManagerHUD>().charSelect.GetComponent<CharSelect>().GetDeckID());
+            CmdCreateDeckAndDiscard(m_deckID = GameObject.Find("CharSelect").GetComponent<CharSelect>().GetDeckID());
         }
     }
 
     public override void OnStopClient()
     {
         base.OnStopClient();
-        if (hasAuthority)
+        if (isOwned)
         {
-            GameObject.Find("NetworkManager").GetComponent<NetworkManagerHUD>().charSelect.SetActive(true);
+            GameObject.Find("CharSelect").SetActive(true);
         }
     }
 
@@ -119,7 +119,7 @@ public class PlayerManagerScript : NetworkBehaviour
         i_card.GetComponent<CardInstance>().SetCardState(CardInstance.CardState.Selected);
         i_card.GetComponent<CardUI>().LoadCard(i_info);
 
-        if (hasAuthority)
+        if (isOwned)
         {
             i_card.transform.SetParent(m_myHand.transform.parent, false);
         }
@@ -142,7 +142,7 @@ public class PlayerManagerScript : NetworkBehaviour
     [ClientRpc]
     public void RpcSetInPlay()
     {
-        if (!hasAuthority)
+        if (!isOwned)
         {
             m_myHeldCard.GetComponent<CardInstance>().FlipCard(false);
         }
@@ -196,7 +196,7 @@ public class PlayerManagerScript : NetworkBehaviour
     [ClientRpc]
     public void RpcSetMyPlayerReferences(GameObject myDeck, GameObject myDiscard , int i_deckID)
     {
-        if (hasAuthority)
+        if (isOwned)
         {
             GameObject overlay = GameObject.Find("Screen Space (World)");
             m_highlightedCard = GameObject.Find("HighlightedPrefab").GetComponent<CardUI>();
@@ -268,7 +268,7 @@ public class PlayerManagerScript : NetworkBehaviour
     [ClientRpc]
     public void RpcSetOppPlayerReferences(int i_deckID)
     {
-        if (hasAuthority)
+        if (isOwned)
         {
             GameStateManager.m_instance.SetFirstPlayerChosen(true);
             GameObject overlay = GameObject.Find("Screen Space (World)");
@@ -536,7 +536,7 @@ public class PlayerManagerScript : NetworkBehaviour
     public void RpcPassTheTurn()
     {
         //Because a card instance will always have the localPlayer as its player reference.
-        if (hasAuthority)
+        if (isOwned)
         {
             SetAllUnplayable();
 
