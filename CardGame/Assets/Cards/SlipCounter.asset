@@ -13,11 +13,13 @@ MonoBehaviour:
   m_Name: SlipCounter
   m_EditorClassIdentifier: 
   cardName: Slip Counter
-  art: Samurai
-  cardText: 'Star: Deals double the damage'
-  cardType: Strike
-  starValue: YellowStar
-  cardSymbol: RedChoose
+  art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
+  cardText: "Star: Deals double the damage"
+  cardType: 0
+  star: 2
+  symbol: 7
+  id: 18
+  effect: {fileID: 11400000, guid: a11ec700000000000000000000000008, type: 2}
   cardDamage: 1
   m_cantBeDodged: 0
   m_cantBeBlocked: 0

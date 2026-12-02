@@ -13,14 +13,13 @@ MonoBehaviour:
   m_Name: BellyBump
   m_EditorClassIdentifier: 
   cardName: Belly Bump
-  art: Samurai
-  cardText: 'This cannot be Countered
-
-    Star: Your opp discards a random Blue
-    card if this lands'
-  cardType: Strike
-  starValue: YellowStar
-  cardSymbol: BlueLowStraight
+  art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
+  cardText: "This cannot be Countered\n\n    Star: Your opp discards a random Blue\n    card if this lands"
+  cardType: 0
+  star: 2
+  symbol: 1
+  id: 1
+  effect: {fileID: 11400000, guid: a11ec700000000000000000000000003, type: 2}
   cardDamage: 2
   m_cantBeDodged: 0
   m_cantBeBlocked: 0

@@ -13,14 +13,13 @@ MonoBehaviour:
   m_Name: ChocoBar
   m_EditorClassIdentifier: 
   cardName: Choco Bar
-  art: Samurai
-  cardText: 'Gain 2 health if this lands
-
-    Star: Gain 2 additional health if this
-    lands'
-  cardType: Technique
-  starValue: RedStar
-  cardSymbol: YellowMidStraight
+  art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
+  cardText: "Gain 2 health if this lands\n\n    Star: Gain 2 additional health if this\n    lands"
+  cardType: 1
+  star: 3
+  symbol: 8
+  id: 4
+  effect: {fileID: 11400000, guid: a11ec70000000000000000000000000d, type: 2}
   cardDamage: 0
   m_cantBeDodged: 0
   m_cantBeBlocked: 0

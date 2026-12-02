@@ -21,17 +21,18 @@ public class PlayerHandManager : MonoBehaviour
 
             if (isAttacking)
             {
-                if (card.GetColor() == CardInstance.CardColor.Blue || card.GetColor() == CardInstance.CardColor.Yellow)
+                if (card.GetColor() == CardColor.Blue || card.GetColor() == CardColor.Yellow)
                 {
                     card.SetCanPlay(true);
                     card.transform.GetComponent<CardUI>().SetOutlineColor(true);
                 }
             }
-            else if (card.GetCard() != null && lastPlayedCard.GetColor() == CardInstance.CardColor.Blue && card.GetColor() == CardInstance.CardColor.Red)
+            else if (lastPlayedCard.GetColor() == CardColor.Blue && card.GetColor() == CardColor.Red)
             {
-                if (card.GetCard().cardName.Contains("Counter") || lastPlayedCard.GetSide() == card.GetSide() || lastPlayedCard.GetHeight() == card.GetHeight() || (lastPlayedCard.GetSide() == CardInstance.CardSide.Straight && (card.GetSide() == CardInstance.CardSide.Left || card.GetSide() == CardInstance.CardSide.Right)))
+                CardResponseKind kind = card.GetResponseKind();
+                if (kind == CardResponseKind.Counter || lastPlayedCard.GetSide() == card.GetSide() || lastPlayedCard.GetHeight() == card.GetHeight() || (lastPlayedCard.GetSide() == CardSide.Straight && (card.GetSide() == CardSide.Left || card.GetSide() == CardSide.Right)))
                 {
-                    if ((lastPlayedCard.IsUnblockable() && card.GetCard().cardName.Contains("Block")) || (lastPlayedCard.IsUndodgeable() && card.GetCard().cardName.Contains("Dodge")) || (lastPlayedCard.IsUncounterable() && card.GetCard().cardName.Contains("Counter")))
+                    if ((lastPlayedCard.IsUnblockable() && kind == CardResponseKind.Block) || (lastPlayedCard.IsUndodgeable() && kind == CardResponseKind.Dodge) || (lastPlayedCard.IsUncounterable() && kind == CardResponseKind.Counter))
                     {
 
                     }
@@ -42,9 +43,9 @@ public class PlayerHandManager : MonoBehaviour
                     }
                 }
             }
-            else if (lastPlayedCard.GetColor() == CardInstance.CardColor.Yellow && card.GetColor() == CardInstance.CardColor.Blue)
+            else if (lastPlayedCard.GetColor() == CardColor.Yellow && card.GetColor() == CardColor.Blue)
             {
-                if (lastPlayedCard.GetSide() == card.GetSide() || lastPlayedCard.GetHeight() == card.GetHeight() || (lastPlayedCard.GetSide() == CardInstance.CardSide.Straight && (card.GetSide() == CardInstance.CardSide.Left || card.GetSide() == CardInstance.CardSide.Right)))
+                if (lastPlayedCard.GetSide() == card.GetSide() || lastPlayedCard.GetHeight() == card.GetHeight() || (lastPlayedCard.GetSide() == CardSide.Straight && (card.GetSide() == CardSide.Left || card.GetSide() == CardSide.Right)))
                 {
                     card.SetCanPlay(true);
                     card.transform.GetComponent<CardUI>().SetOutlineColor(true);

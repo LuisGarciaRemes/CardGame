@@ -13,11 +13,13 @@ MonoBehaviour:
   m_Name: JoltHaymaker
   m_EditorClassIdentifier: 
   cardName: Jolt Haymaker
-  art: Samurai
-  cardText: 'Star: This cannot be Blocked'
-  cardType: Strike
-  starValue: GrayStar
-  cardSymbol: BlueHighRight
+  art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
+  cardText: "Star: This cannot be Blocked"
+  cardType: 0
+  star: 1
+  symbol: 3
+  id: 14
+  effect: {fileID: 11400000, guid: a11ec70000000000000000000000000c, type: 2}
   cardDamage: 3
   m_cantBeDodged: 0
   m_cantBeBlocked: 0

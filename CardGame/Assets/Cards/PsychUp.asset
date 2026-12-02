@@ -13,11 +13,14 @@ MonoBehaviour:
   m_Name: PsychUp
   m_EditorClassIdentifier: 
   cardName: Psych Up
-  art: Samurai
-  cardText: 'Reset your Daze value if this lands
-
-    Star: Draw a card if this lands'
-  cardType: Technique
-  starValue: RedStar
-  cardSymbol: YellowMidStraight
+  art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
+  cardText: "Reset your Daze value if this lands\n\n    Star: Draw a card if this lands"
+  cardType: 1
+  star: 3
+  symbol: 8
+  id: 16
+  effect: {fileID: 11400000, guid: a11ec700000000000000000000000006, type: 2}
   cardDamage: 0
+  m_cantBeDodged: 0
+  m_cantBeBlocked: 0
+  m_cantBeCountered: 0

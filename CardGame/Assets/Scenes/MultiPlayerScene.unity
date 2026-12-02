@@ -890,6 +890,7 @@ GameObject:
   - component: {fileID: 910000002}
   - component: {fileID: 910000003}
   - component: {fileID: 910000004}
+  - component: {fileID: 910000005}
   m_Layer: 0
   m_Name: Managers
   m_TagString: Untagged
@@ -951,6 +952,41 @@ MonoBehaviour:
   m_highlightedCard: {fileID: 1040442002110260173}
   m_characterSelect: {fileID: 1479952509}
   m_controls: {fileID: 1757271389}
+--- !u!114 &910000005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7c8d9e0f1a24365869788796a5b4c3d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_cards:
+  - {fileID: 11400000, guid: 270d30ebd02588a4ea2e4a6372667c10, type: 2}
+  - {fileID: 11400000, guid: 26736cab3e3a36a469703b1511552ba7, type: 2}
+  - {fileID: 11400000, guid: 39ec68450635ce34dbbbef583addf246, type: 2}
+  - {fileID: 11400000, guid: 89381be6e12bb744bb7c52c9fd8fb128, type: 2}
+  - {fileID: 11400000, guid: 2a9fedb71a30c8745a3703d19d5afa42, type: 2}
+  - {fileID: 11400000, guid: da0fd290b9f152a40bada90b1b4089aa, type: 2}
+  - {fileID: 11400000, guid: 5770cc05e05bbdf4c9ddbab93b3ab1e6, type: 2}
+  - {fileID: 11400000, guid: 982f24a8ea87517499951ecebc4b0216, type: 2}
+  - {fileID: 11400000, guid: 5d068a334921a424b91ecb689fb0182d, type: 2}
+  - {fileID: 11400000, guid: 455a7d66cc71c2a4090b9f53dffef5e1, type: 2}
+  - {fileID: 11400000, guid: 7bf630c1d1e5ff74e86288bdf4790421, type: 2}
+  - {fileID: 11400000, guid: f6ebb48850ffb4a498441796196fcc90, type: 2}
+  - {fileID: 11400000, guid: 740858647a2310e4d8cc8ffc60df52c4, type: 2}
+  - {fileID: 11400000, guid: 37bfe616cde3c164db13cb1788c6d75c, type: 2}
+  - {fileID: 11400000, guid: 29f28cb3ea2fed84786798142eb9ba49, type: 2}
+  - {fileID: 11400000, guid: f26559f64d5f8974b90cbfb4d3e10510, type: 2}
+  - {fileID: 11400000, guid: f45780382f84cf944a6b72cc7888f44d, type: 2}
+  - {fileID: 11400000, guid: 92a83f8ad1d8f944985ce7d462829298, type: 2}
+  - {fileID: 11400000, guid: f1dc64e17a492534d9af372167c9d1ee, type: 2}
+  - {fileID: 11400000, guid: ab77e95b8e84b884985bc725f482f244, type: 2}
+  - {fileID: 11400000, guid: dc66dfb1419e99f448ac1db8a51ea000, type: 2}
+  - {fileID: 11400000, guid: 0b7fe89cec39ffd4d83deed8e5ee3f47, type: 2}
 --- !u!224 &910000011 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 7488728398057119806, guid: 6a04070309f4bc842a51a12bd834abcd,

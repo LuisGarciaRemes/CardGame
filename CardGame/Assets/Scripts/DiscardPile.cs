@@ -73,15 +73,19 @@ public class DiscardPile : NetworkBehaviour
     }
 
     [Command]
-    public void CmdDiscardCard(CardInfo info , GameObject obj)
+    public void CmdDiscardCard(CardId id, GameObject obj)
     {
-        RpcDiscardCard(info);
+        RpcDiscardCard(id);
         NetworkServer.Destroy(obj);
     }
 
     [ClientRpc]
-    public void RpcDiscardCard(CardInfo info)
+    public void RpcDiscardCard(CardId id)
     {
+        CardInfo info = CardLibrary.Get(id);
+        if (info == null)
+            return;
+
         PileList.Add(info);
         DisplayIndex = PileList.Count - 1;
         DisplayCard();

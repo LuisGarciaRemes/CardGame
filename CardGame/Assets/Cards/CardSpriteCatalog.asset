@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c47a10c0000000000000000000000001, type: 3}
+  m_Name: CardSpriteCatalog
+  m_EditorClassIdentifier: 
+  m_symbols:
+  - symbol: 0
+    sprite: {fileID: 21300000, guid: c2d5474ee745e9b4cae80a8fd03cad7c, type: 3}
+  - symbol: 1
+    sprite: {fileID: 21300000, guid: e8b3c160c637ab44a8732ddb6d6655ff, type: 3}
+  - symbol: 2
+    sprite: {fileID: 21300000, guid: 09fee293e5934ff4eac823a95b1bfbfe, type: 3}
+  - symbol: 3
+    sprite: {fileID: 21300000, guid: e86ed501fea9850469c7f9eb408a1d4a, type: 3}
+  - symbol: 4
+    sprite: {fileID: 21300000, guid: 7cec06ef11d59394e8c6acffa78bda71, type: 3}
+  - symbol: 5
+    sprite: {fileID: 21300000, guid: 5df2a282cacfcc84c807fe0c580cbf7d, type: 3}
+  - symbol: 6
+    sprite: {fileID: 21300000, guid: f9fff99e303b3204182a3c15db3a2932, type: 3}
+  - symbol: 7
+    sprite: {fileID: 21300000, guid: 4d50f2c372c067941aa6dbdf3b3f1a22, type: 3}
+  - symbol: 8
+    sprite: {fileID: 21300000, guid: 42c4c7d90292e2041b113340338e140c, type: 3}
+  - symbol: 9
+    sprite: {fileID: 21300000, guid: 339a2cae0c74b4b43a2ce2b5164feb3b, type: 3}
+  - symbol: 10
+    sprite: {fileID: 21300000, guid: bc41ad5e6a3111d4c8710082956703cc, type: 3}
+  - symbol: 11
+    sprite: {fileID: 21300000, guid: 3ae9249b127f84f47be6c1c012d0719c, type: 3}
+  - symbol: 12
+    sprite: {fileID: 21300000, guid: 9b586a25c85ef3a4595446fef83ec4f2, type: 3}
+  - symbol: 13
+    sprite: {fileID: 21300000, guid: 1c1dbcbcae8cd0e4dbb9e62494e86cbc, type: 3}
+  - symbol: 14
+    sprite: {fileID: 21300000, guid: 0c0588c9cae350446ad17af8bc68619f, type: 3}
+  m_stars:
+  - star: 0
+    sprite: {fileID: 21300000, guid: 48a354b4dd935c649886140d54588de9, type: 3}
+  - star: 1
+    sprite: {fileID: 21300000, guid: 01cdf10c6fae6e7419c13ad8baa1c4d2, type: 3}
+  - star: 2
+    sprite: {fileID: 21300000, guid: be3515666207252479dfeca50a1f29c1, type: 3}
+  - star: 3
+    sprite: {fileID: 21300000, guid: 4d3e50f7223af2144b516308404c89d1, type: 3}

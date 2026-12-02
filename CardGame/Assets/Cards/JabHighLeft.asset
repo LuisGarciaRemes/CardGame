@@ -13,11 +13,13 @@ MonoBehaviour:
   m_Name: JabHighLeft
   m_EditorClassIdentifier: 
   cardName: Jab
-  art: Samurai
-  cardText: Basic jab
-  cardType: Strike
-  starValue: None
-  cardSymbol: BlueHighLeft
+  art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
+  cardText: "Basic jab"
+  cardType: 0
+  star: 0
+  symbol: 6
+  id: 10
+  effect: {fileID: 11400000, guid: a11ec700000000000000000000000001, type: 2}
   cardDamage: 1
   m_cantBeDodged: 0
   m_cantBeBlocked: 0

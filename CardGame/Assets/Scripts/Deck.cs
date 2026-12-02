@@ -41,7 +41,7 @@ public class Deck : NetworkBehaviour
         if (DeckList.Count > 0)
         {
             CardInfo tempinfo = DeckList[DeckList.Count - 1];
-            player.CmdSpawnCard(cardParent, tempinfo);
+            player.CmdSpawnCard(cardParent, tempinfo.id);
             DeckList.RemoveAt(DeckList.Count - 1);
             CmdRemoveCardFromDeck();
             player.SetCardsDrawn(player.GetCardsDrawn()+1);

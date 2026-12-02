@@ -17,6 +17,7 @@
   <Project Path="UnityEngine.TestRunner.csproj" />
   <Project Path="Unity.2D.Tilemap.Editor.csproj" />
   <Project Path="Unity.Burst.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
   <Project Path="Mirror.Components.csproj" />
   <Project Path="PsdPlugin.csproj" />
   <Project Path="Unity.2D.Animation.Editor.csproj" />
@@ -55,7 +56,6 @@
   <Project Path="Unity.2D.Sprite.Editor.csproj" />
   <Project Path="Unity.2D.PixelPerfect.Editor.csproj" />
   <Project Path="Unity.2D.Common.Runtime.csproj" />
-  <Project Path="Assembly-CSharp.csproj" />
   <Project Path="EncryptionTransportEditor.csproj" />
   <Project Path="Unity.Multiplayer.Center.Common.csproj" />
   <Project Path="Telepathy.csproj" />

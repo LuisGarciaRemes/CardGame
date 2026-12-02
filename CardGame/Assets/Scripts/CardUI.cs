@@ -14,6 +14,7 @@ public class CardUI : MonoBehaviour
     [SerializeField] Text cardTypeText;
     [SerializeField] Text cardNameText;
     [SerializeField] Image cardOutline;
+    [SerializeField] CardSpriteCatalog m_catalog;
     internal CardInfo card;
     [SerializeField] private Color m_unselected;
     [SerializeField] private Color m_selected;
@@ -33,9 +34,12 @@ public class CardUI : MonoBehaviour
     {
         if (i_card)
         {
-            cardArt.sprite = Resources.Load<Sprite>(i_card.art);
-            starValue.sprite = Resources.Load<Sprite>(i_card.starValue);
-            cardSymbol.sprite = Resources.Load<Sprite>(i_card.cardSymbol);
+            cardArt.sprite = i_card.art;
+            if (m_catalog != null)
+            {
+                starValue.sprite = m_catalog.GetStar(i_card.star);
+                cardSymbol.sprite = m_catalog.GetSymbol(i_card.symbol);
+            }
             cardText.text = i_card.cardText;
             cardDamageText.text = i_card.cardDamage.ToString();
 
@@ -44,7 +48,7 @@ public class CardUI : MonoBehaviour
                 cardDamageText.text = "";
             }
             
-            cardTypeText.text = i_card.cardType;
+            cardTypeText.text = i_card.cardType.ToString();
             cardNameText.text = i_card.cardName;
             card = i_card;
         }

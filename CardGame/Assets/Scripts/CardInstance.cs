@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,20 +7,14 @@ using Mirror;
 public class CardInstance : NetworkBehaviour, ClickableInterface
 {
     public enum CardState { InHand, InPlay, InDeck, InDiscard, Selected };
-    public enum CardColor { Red, Blue, Yellow};
-    public enum CardSide { Left, Right, Straight, None};
-    public enum CardHeight { Low, High, Mid, None};
-    public enum StarColor { Red, Gray, Yellow, None };
-    public enum CardType { Technique, Strike};
-
 
     private CardInfo m_card = null;
     private CardState m_currState = CardState.InDeck;
     private CardColor m_cardColor;
-    private StarColor m_starColor;
     private CardSide m_cardSide;
     private CardType m_cardType;
     private CardHeight m_cardHeight;
+    private int m_runtimeDamage;
     [SerializeField] private GameObject m_cardBack;
     private PlayerManagerScript m_player;
     private const int MAXPLAYEDCARDS = 5;
@@ -43,7 +38,8 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             {
                 m_player.HideHighlightedCard();
                 m_currState = CardState.Selected;
-                m_player.CmdSetHeldCard(gameObject, m_card);
+                if (m_card != null)
+                    m_player.CmdSetHeldCard(gameObject, m_card.id);
             }
             else if (m_currState == CardState.InPlay)
             {
@@ -88,7 +84,8 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             }
             else if (i_zone == MouseControls.GameZone.MyDiscard && m_player.CanDiscard())
             {
-                m_player.GetDiscardPile().CmdDiscardCard(m_card, this.gameObject);
+                if (m_card != null)
+                    m_player.GetDiscardPile().CmdDiscardCard(m_card.id, this.gameObject);
             }
             else
             {
@@ -113,80 +110,12 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     public void LoadCardInfo(CardInfo info)
     {
         m_card = info;
+        if (info == null)
+            return;
 
-        if(info.cardSymbol.Contains("Red"))
-        {
-            m_cardColor = CardColor.Red;
-        }
-        else if(info.cardSymbol.Contains("Blue"))
-        {
-            m_cardColor = CardColor.Blue;
-        }
-        else if(info.cardSymbol.Contains("Yellow"))
-        {
-            m_cardColor = CardColor.Yellow;
-        }
-
-        if (info.starValue.Contains("Red"))
-        {
-            m_starColor = StarColor.Red;
-        }
-        else if (info.starValue.Contains("Gray"))
-        {
-            m_starColor = StarColor.Gray;
-        }
-        else if (info.starValue.Contains("Yellow"))
-        {
-            m_starColor = StarColor.Yellow;
-        }
-        else
-        {
-            m_starColor = StarColor.None;
-        }
-
-        if (info.cardSymbol.Contains("Left"))
-        {
-            m_cardSide = CardSide.Left;
-        }
-        else if (info.cardSymbol.Contains("Right"))
-        {
-            m_cardSide = CardSide.Right;
-        }
-        else if (info.cardSymbol.Contains("Straight"))
-        {
-            m_cardSide = CardSide.Straight;
-        }
-        else
-        {
-            m_cardSide = CardSide.None;
-        }
-
-        if (info.cardSymbol.Contains("High"))
-        {
-            m_cardHeight = CardHeight.High;
-        }
-        else if (info.cardSymbol.Contains("Low"))
-        {
-            m_cardHeight = CardHeight.Low;
-        }
-        else if (info.cardSymbol.Contains("Mid"))
-        {
-            m_cardHeight = CardHeight.Mid;
-        }
-        else
-        {
-            m_cardHeight = CardHeight.None;
-        }
-
-        if (info.cardType.Contains("Technique"))
-        {
-            m_cardType = CardType.Technique;
-        }
-        else if (info.cardType.Contains("Strike"))
-        {
-            m_cardType = CardType.Strike;
-        }
-
+        m_runtimeDamage = info.cardDamage;
+        m_cardType = info.cardType;
+        CardSymbolRules.Describe(info.symbol, out m_cardColor, out m_cardHeight, out m_cardSide);
         m_cantBeBlocked = info.m_cantBeBlocked;
         m_cantBeDodged = info.m_cantBeDodged;
         m_cantBeCountered = info.m_cantBeCountered;
@@ -226,15 +155,25 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
      
         if (GameStateManager.m_instance.GetLastPlayedCard())
         {
-            Invoke(m_card.cardName.Replace(" ", string.Empty) + "OnPlay", 0.0f);
+            PlayEffect(effect => effect.OnPlay(this));
             Response();
             return;
         }
 
         SetLastPlayedCard(this);
-      
-        Invoke(m_card.cardName.Replace(" ",string.Empty) + "OnPlay", 0.0f);
+        PlayEffect(effect => effect.OnPlay(this));
         m_player.SetStarSpent(false);
+    }
+
+    private void PlayEffect(System.Action<CardEffect> play)
+    {
+        if (m_card == null || m_card.effect == null)
+        {
+            Debug.LogError("Card has no effect: " + (m_card != null ? m_card.cardName : name));
+            return;
+        }
+
+        play(m_card.effect);
     }
 
 
@@ -247,44 +186,30 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     {
         GameStateManager.m_instance.SwapAttackingPlayer();
 
+        CardResponseKind kind = GetResponseKind();
+        CardInstance lastPlayed = GameStateManager.m_instance.GetLastPlayedCard();
+        bool answeredWithoutDodge = kind == CardResponseKind.Block || kind == CardResponseKind.Counter || (lastPlayed != null && lastPlayed.GetColor() == CardColor.Yellow);
+
         if (isOwned)
         {
-
-            if (m_card.cardName.Contains("Block"))
-            {
+            if (kind == CardResponseKind.Block)
                 m_player.BlockDamage();
-            }
-            else if (m_card.cardName.Contains("Counter") || GameStateManager.m_instance.GetLastPlayedCard().GetColor() == CardColor.Yellow)
-            {
-
-            }
-            else
-            {
+            else if (!answeredWithoutDodge)
                 m_player.DodgeDamage();
-            }
 
             GameStateManager.m_instance.GetAttackingPlayer().SetAllUnplayable();
             GameStateManager.m_instance.GetAttackingPlayer().UpdatePlayable();
         }
         else
         {
-
-            if (m_card.cardName.Contains("Block"))
-            {
+            if (kind == CardResponseKind.Block)
                 m_player.GetOppPlayer().BlockDamage();
-            }
-            else if (m_card.cardName.Contains("Counter") || GameStateManager.m_instance.GetLastPlayedCard().GetColor() == CardColor.Yellow)
-            {
-
-            }
-            else
-            {
+            else if (!answeredWithoutDodge)
                 m_player.GetOppPlayer().DodgeDamage();
-            }
-
         }
 
-        Invoke(GameStateManager.m_instance.GetLastPlayedCard().GetCard().cardName.Replace(" ", string.Empty) + "WithResponse", 0.0f);
+        if (lastPlayed != null && lastPlayed.GetCard() != null && lastPlayed.GetCard().effect != null)
+            lastPlayed.GetCard().effect.WithResponse(lastPlayed);
 
         //Fixing respoding with blue to yellow
         if(m_cardColor == CardColor.Blue)
@@ -307,7 +232,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
                 m_player.GetOppPlayer().GetMyInfo().SetDazeStars(false);
             }
 
-            m_player.GetOppPlayer().TakeDamage(m_card.cardDamage);
+            m_player.GetOppPlayer().TakeDamage(m_runtimeDamage);
 
             if(GameStateManager.m_instance.WasRedStarPlayed())
             {
@@ -328,7 +253,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
                 m_player.GetMyInfo().SetDazeStars(false);
             }
 
-            m_player.TakeDamage(m_card.cardDamage);
+            m_player.TakeDamage(m_runtimeDamage);
 
             if (GameStateManager.m_instance.WasRedStarPlayed())
             {
@@ -342,11 +267,11 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             }
         }
 
-        Invoke(m_card.cardName.Replace(" ", string.Empty) + "NoResponse", 0.0f);
+        PlayEffect(effect => effect.NoResponse(this));
         SetLastPlayedCard(null);
     }
 
-    private void SwitchPriority()
+    public void SwitchPriority()
     {
         //Because a card instance will always have the localPlayer as its player reference.
         if (isOwned)
@@ -409,464 +334,26 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         return m_cantBeCountered;
     }
 
-    //Below are the methods that corespond to the specific name of the card
-
-    //Jab Methods
-    private void JabOnPlay()
+    public CardResponseKind GetResponseKind()
     {
-        SwitchPriority();   
-        Debug.Log("Jab Played");
+        if (m_card == null || m_card.effect == null)
+            return CardResponseKind.None;
+
+        return m_card.effect.ResponseKind;
     }
 
-    private void JabWithResponse()
-    {       
-        Debug.Log("Jab with response");
-    }
+    public PlayerManagerScript Player => m_player;
+    public bool IsOwner => isOwned;
+    public bool StarWasSpent => m_starSpent;
+    public int Damage => m_runtimeDamage;
 
-    private void JabNoResponse()
-    {       
-        Debug.Log("Jab no response");
-    }
-
-    //Bear Hug methods
-    private void BearHugOnPlay()
+    public void MultiplyDamage(int i_factor)
     {
-        SwitchPriority();
-        Debug.Log("Bear Hug Played");
+        m_runtimeDamage *= i_factor;
     }
 
-    private void BearHugWithResponse()
+    public void SetUnblockable(bool i_val)
     {
-        Debug.Log("Bear Hug with response");
-    }
-
-    private void BearHugNoResponse()
-    {
-        Debug.Log("Bear Hug no response");
-        int val = 0;
-
-        if (m_starSpent)
-        {
-            Debug.Log("Powered up version of bear hug");
-            val = 2;
-        }
-
-        if (isOwned)
-        {
-            m_player.GainHealth(val);
-            m_player.GetOppPlayer().AddStar(-1);
-        }
-        else
-        {
-            m_player.GetOppPlayer().GainHealth(val);
-            m_player.AddStar(-1);
-        }
-    }
-
-    //Belly Bump methods
-    private void BellyBumpOnPlay()
-    {
-        SwitchPriority();
-        Debug.Log("Belly Bump Played");
-    }
-
-    private void BellyBumpWithResponse()
-    {
-        Debug.Log("Belly Bump with response");
-    }
-
-    private void BellyBumpNoResponse()
-    {
-        Debug.Log("Belly Bump no response");
-
-        if (m_starSpent)
-        {
-            Debug.Log("Powered up version of belly bump");
-        }
-
-        if (isOwned)
-        {
-            m_player.AddStar(1);
-        }
-        else
-        {
-            m_player.GetOppPlayer().AddStar(1);
-        }
-    }
-
-    //Grizzly Swipes methods
-    private void GrizzlySwipesOnPlay()
-    {
-        SwitchPriority();
-        Debug.Log("Grizzly Swipes Played");
-    }
-
-    private void GrizzlySwipesWithResponse()
-    {
-        Debug.Log("Grizzly Swipes with response");
-    }
-
-    private void GrizzlySwipesNoResponse()
-    {
-        Debug.Log("Grizzly Swipes no response");
-    }
-
-    //Kodiak Smash methods
-    private void KodiakSmashOnPlay()
-    {
-        SwitchPriority();
-        Debug.Log("Kodiak Smash Played");
-    }
-
-    private void KodiakSmashWithResponse()
-    {
-        Debug.Log("Kodiak Smash with response");
-    }
-
-    private void KodiakSmashNoResponse()
-    {
-        if (m_starSpent)
-        {
-            if(isOwned)
-            {
-                m_player.GetOppPlayer().AddStar(-1);
-            }
-            else
-            {
-                m_player.AddStar(-1);
-            }
-            Debug.Log("Kodiak Smash powered up");
-        }
-
-        Debug.Log("Kodiak Smash no response");
-
-        if (isOwned)
-        {
-            m_player.AddStar(1);
-        }
-        else
-        {
-            m_player.GetOppPlayer().AddStar(1);
-        }
-    }
-
-    //Psych Up methods
-    private void PsychUpOnPlay()
-    {
-        //To do, switching not a fix
-        //GameStateManager.m_instance.SwapAttackingPlayer();
-        SwitchPriority();
-        GameStateManager.m_instance.SetRedStarPlayed(true);
-        Debug.Log("Psych Up Played");
-    }
-
-    private void PsychUpWithResponse()
-    {
-        Debug.Log("Psych Up with response");
-    }
-
-    private void PsychUpNoResponse()
-    {
-        Debug.Log("Psych Up no response");
-
-        if (m_starSpent)
-        {
-            if (isOwned)
-            {
-                //
-            }
-            else
-            {
-                //
-            }
-            Debug.Log("Psych Up powered up");
-        }
-
-        if (isOwned)
-        {
-            m_player.ResetDaze();
-        }
-        else
-        {
-            m_player.GetOppPlayer().ResetDaze();
-        }
-
-        GameStateManager.m_instance.SetRedStarPlayed(false);
-    }
-
-    //Rising Uppercut methods
-    private void RisingUppercutOnPlay()
-    {
-        SwitchPriority();
-        Debug.Log("Rising Uppercut Played");
-    }
-
-    private void RisingUppercutWithResponse()
-    {
-        Debug.Log("Rising Uppercut with response");
-    }
-
-    private void RisingUppercutNoResponse()
-    {
-        Debug.Log("Rising Uppercut no response");
-
-        if (m_starSpent)
-        {
-            if (isOwned)
-            {
-                //
-            }
-            else
-            {
-                //
-            }
-            Debug.Log("Rising Uppercut powered up");
-        }
-
-        if (isOwned)
-        {
-            m_player.AddStar(1);
-        }
-        else
-        {
-            m_player.GetOppPlayer().AddStar(1);
-        }
-    }
-
-    //Slip Counter methods
-    private void SlipCounterOnPlay()
-    {
-        Debug.Log("Slip Counter Played");
-
-        if (m_starSpent)
-        {
-            m_card.cardDamage *= 2;
-            Debug.Log("Slip Counter powered up");
-        }
-
-        if (isOwned)
-        {
-            m_player.GetOppPlayer().TakeDamage(m_card.cardDamage);
-            m_player.AddStar(1);
-        }
-        else
-        {
-            m_player.TakeDamage(m_card.cardDamage);
-            m_player.GetOppPlayer().AddStar(1);
-        }
-    }
-
-    private void SlipCounterWithResponse()
-    {
-        Debug.Log("Slip Counter with response");
-    }
-
-    private void SlipCounterNoResponse()
-    {
-        Debug.Log("Slip Counter no response");
-    }
-
-    //Squirrel Counter methods
-    private void SquirrelCounterOnPlay()
-    {
-        Debug.Log("Squirrel Counter Played");
-
-        if (m_starSpent)
-        {
-            Debug.Log("Squirrel Counter powered up");
-        }
-
-        if (isOwned)
-        {
-            m_player.GetOppPlayer().TakeDamage(m_card.cardDamage);
-            m_player.GetOppPlayer().AddStar(-1);
-        }
-        else
-        {
-            m_player.TakeDamage(m_card.cardDamage);
-            m_player.AddStar(-1);
-        }
-    }
-
-    private void SquirrelCounterWithResponse()
-    {
-        Debug.Log("Squirrel Counter with response");
-    }
-
-    private void SquirrelCounterNoResponse()
-    {
-        Debug.Log("Squirrel Counter no response");
-    }
-
-    // Straight Lunge methods
-    private void StraightLungeOnPlay()
-    {
-        SwitchPriority();
-        Debug.Log("Straight Lunge Played");
-    }
-
-    private void StraightLungeWithResponse()
-    {
-        Debug.Log("Straight Lunge with response");
-    }
-
-    private void StraightLungeNoResponse()
-    {
-        Debug.Log("Straight Lunge no response");
-        int val = 1;
-
-        if (m_starSpent)
-        {
-            val = 2;
-            Debug.Log("Straight Lunge powered up");
-        }
-
-        if (isOwned)
-        {
-            m_player.GetOppPlayer().AddStar(-val);
-        }
-        else
-        {
-            m_player.AddStar(-val);
-        }
-    }
-
-    // Taunt methods
-    private void TauntOnPlay()
-    {
-        //To do, switching not a fix
-        //GameStateManager.m_instance.SwapAttackingPlayer();
-
-        if (m_starSpent)
-        {
-            if (isOwned)
-            {
-                //
-            }
-            else
-            {
-                //
-            }
-            Debug.Log("Taunt powered up");
-        }
-        GameStateManager.m_instance.SetRedStarPlayed(true);
-        SwitchPriority();
-        Debug.Log("Taunt Played");
-    }
-
-    private void TauntWithResponse()
-    {
-        Debug.Log("Taunt with response");
-    }
-
-    private void TauntNoResponse()
-    {
-        GameStateManager.m_instance.SetRedStarPlayed(false);
-        Debug.Log("Taunt no response");
-    }
-
-    // Jolt Haymaker methods
-    private void JoltHaymakerOnPlay()
-    {
-        if (m_starSpent)
-        {
-            Debug.Log("Powered up version of jolt haymaker");
-            m_cantBeBlocked = true;
-        }
-
-        SwitchPriority();
-        Debug.Log("Jolt Haymaker Played");
-    }
-
-    private void JoltHaymakerWithResponse()
-    {
-        Debug.Log("Jolt Haymaker with response");
-    }
-
-    private void JoltHaymakerNoResponse()
-    {
-        Debug.Log("Jolt Haymaker no response");
-
-        if (isOwned)
-        {
-            m_player.GetOppPlayer().AddStar(-1);
-        }
-        else
-        {
-            m_player.AddStar(-1);
-        }
-    }
-
-    // Choco Bar methods
-    private void ChocoBarOnPlay()
-    {
-        //To do, switching not a fix
-        //GameStateManager.m_instance.SwapAttackingPlayer();
-        SwitchPriority();
-        Debug.Log("Choco Bar Played");
-        GameStateManager.m_instance.SetRedStarPlayed(true);
-    }
-
-    private void ChocoBarWithResponse()
-    {
-        Debug.Log("Choco Bar with response");
-    }
-
-    private void ChocoBarNoResponse()
-    {
-        int val;
-
-        if(m_starSpent)
-        {
-            Debug.Log("Powered up version of choco bar");
-            val = 4;
-        }
-        else
-        {
-            val = 2;
-        }
-
-        if (isOwned)
-        {
-            m_player.GainHealth(val);
-        }
-        else
-        {
-            m_player.GetOppPlayer().GainHealth(val);
-        }
-
-        GameStateManager.m_instance.SetRedStarPlayed(false);
-        Debug.Log("Choco Bar no response");
-    }
-
-     //Fake Out methods
-    private void FakeOutOnPlay()
-    {
-        SwitchPriority();
-        Debug.Log("Fake Out Played");
-    }
-
-    private void FakeOutWithResponse()
-    {
-        Debug.Log("Fake Out with response");
-    }
-
-    private void FakeOutNoResponse()
-    {
-        Debug.Log("Fake Out no response");
-
-        if (m_starSpent)
-        {
-            Debug.Log("Powered up version of fake out");
-        }
-
-        if (isOwned)
-        {
-            m_player.GetOppPlayer().AddStar(-1);
-        }
-        else
-        {
-            m_player.AddStar(-1);
-        }
+        m_cantBeBlocked = i_val;
     }
 }

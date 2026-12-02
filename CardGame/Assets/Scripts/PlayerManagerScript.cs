@@ -98,14 +98,15 @@ public class PlayerManagerScript : NetworkBehaviour
     }
 
     [Command]
-    public void CmdSpawnCard(Transform i_trans, CardInfo i_info)
+    public void CmdSpawnCard(Transform i_trans, CardId i_id)
     {
         GameObject temp = Instantiate(CardPrefab, i_trans);
         NetworkServer.Spawn(temp, connectionToClient);
-        temp.GetComponent<CardInstance>().LoadCardInfo(i_info);
+        CardInfo info = CardLibrary.Get(i_id);
+        temp.GetComponent<CardInstance>().LoadCardInfo(info);
         temp.GetComponent<CardInstance>().SetCardState(CardInstance.CardState.Selected);
-        temp.GetComponent<CardUI>().LoadCard(i_info);
-        RpcSetHeldCard(temp, i_info);
+        temp.GetComponent<CardUI>().LoadCard(info);
+        RpcSetHeldCard(temp, i_id);
     }
 
     public void DisplayHighlightedCard(CardInfo info, bool i_bool)
@@ -139,17 +140,18 @@ public class PlayerManagerScript : NetworkBehaviour
     }
 
     [Command]
-    public void CmdSetHeldCard(GameObject i_card, CardInfo i_info)
+    public void CmdSetHeldCard(GameObject i_card, CardId i_id)
     {
-        RpcSetHeldCard(i_card, i_info);
+        RpcSetHeldCard(i_card, i_id);
     }
 
     [ClientRpc]
-    public void RpcSetHeldCard(GameObject i_card, CardInfo i_info)
+    public void RpcSetHeldCard(GameObject i_card, CardId i_id)
     {
-        i_card.GetComponent<CardInstance>().LoadCardInfo(i_info);
+        CardInfo info = CardLibrary.Get(i_id);
+        i_card.GetComponent<CardInstance>().LoadCardInfo(info);
         i_card.GetComponent<CardInstance>().SetCardState(CardInstance.CardState.Selected);
-        i_card.GetComponent<CardUI>().LoadCard(i_info);
+        i_card.GetComponent<CardUI>().LoadCard(info);
 
         if (isOwned)
         {

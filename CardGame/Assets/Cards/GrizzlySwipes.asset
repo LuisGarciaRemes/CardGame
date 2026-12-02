@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: GrizzlySwipes
   m_EditorClassIdentifier: 
   cardName: Grizzly Swipes
-  art: Samurai
-  cardText: 'Discard a card to play this
-
-    Star: Double the number of strikes'
-  cardType: Strike
-  starValue: None
-  cardSymbol: BlueHighStraight
+  art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
+  cardText: "Discard a card to play this\n\n    Star: Double the number of strikes"
+  cardType: 0
+  star: 0
+  symbol: 0
+  id: 9
+  effect: {fileID: 11400000, guid: a11ec700000000000000000000000004, type: 2}
   cardDamage: 2
   m_cantBeDodged: 0
   m_cantBeBlocked: 0
