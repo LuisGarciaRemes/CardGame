@@ -23,9 +23,14 @@ public class PlayerInfo : MonoBehaviour
     private bool m_shouldFlash = false;
     private int m_frameCounter = 0;
     [SerializeField] private float m_punchSpeed = 1000.0f;
-    private Vector3 m_orgGlovePos;
-    private Vector3 m_orgCharPos;
-    private Vector3 m_orgChocoBarPos;
+    [SerializeField] private float m_dodgeDistance = 80.0f;
+    [SerializeField] private float m_arriveDistance = 6.0f;
+    private RectTransform m_gloveRect;
+    private RectTransform m_markerRect;
+    private RectTransform m_chocoRect;
+    private Vector2 m_gloveHome;
+    private Vector2 m_markerHome;
+    private Vector2 m_chocoHome;
     private bool m_shouldPunch = false;
     [SerializeField] private Color m_unselected;
     [SerializeField] private Color m_selected;
@@ -39,9 +44,32 @@ public class PlayerInfo : MonoBehaviour
 
     private void Start()
     {
-        m_orgGlovePos = m_attackingGlove.transform.position;
-        m_orgCharPos = m_turnMarker.transform.position;
-        m_orgChocoBarPos = m_chocoBar.transform.position;
+        m_gloveRect = m_attackingGlove.GetComponent<RectTransform>();
+        m_markerRect = m_turnMarker.rectTransform;
+        m_chocoRect = m_chocoBar.GetComponent<RectTransform>();
+        m_gloveHome = m_gloveRect.anchoredPosition;
+        m_markerHome = m_markerRect.anchoredPosition;
+        m_chocoHome = m_chocoRect.anchoredPosition;
+    }
+
+    private void RestoreCombatPose()
+    {
+        m_shouldPunch = false;
+        m_shouldDodge = false;
+        m_gloveRect.anchoredPosition = m_gloveHome;
+        m_markerRect.anchoredPosition = m_markerHome;
+        m_attackingGlove.SetActive(false);
+
+        if (m_blockingGloves.activeSelf)
+            m_blockingGloves.SetActive(false);
+    }
+
+    private void PlaySound(System.Action<MusicManager> i_play)
+    {
+        if (MusicManager.m_instance == null)
+            return;
+
+        i_play(MusicManager.m_instance);
     }
 
     public void UpdateStarMax(int i_value)
@@ -90,6 +118,7 @@ public class PlayerInfo : MonoBehaviour
 
     public void PlayUnblockedPunchAnimation(int i_val)
     {
+        RestoreCombatPose();
         m_pendingHealth = i_val;
         m_shouldPunch = true;
         m_attackingGlove.SetActive(true);
@@ -97,6 +126,7 @@ public class PlayerInfo : MonoBehaviour
 
     public void PlayBlockedPunchAnimation()
     {
+        RestoreCombatPose();
         m_shouldPunch = true;
         m_attackingGlove.SetActive(true);
         m_blockingGloves.SetActive(true);
@@ -104,9 +134,10 @@ public class PlayerInfo : MonoBehaviour
 
     public void PlayDodgeAnimation()
     {
+        RestoreCombatPose();
         m_shouldPunch = true;
-        m_attackingGlove.SetActive(true);
         m_shouldDodge = true;
+        m_attackingGlove.SetActive(true);
     }
 
     private void Update()
@@ -142,55 +173,50 @@ public class PlayerInfo : MonoBehaviour
 
         if (m_shouldPunch)
         {
-            m_attackingGlove.transform.position = Vector3.MoveTowards(m_attackingGlove.transform.position, m_orgCharPos, Time.deltaTime * m_punchSpeed);
+            m_gloveRect.anchoredPosition = Vector2.MoveTowards(m_gloveRect.anchoredPosition, m_markerHome, Time.deltaTime * m_punchSpeed);
 
-            if ((m_orgCharPos - m_attackingGlove.transform.position).magnitude <= 25.0f)
+            if (Vector2.Distance(m_gloveRect.anchoredPosition, m_markerHome) <= m_arriveDistance)
             {
-                m_shouldPunch = false;
-                m_attackingGlove.SetActive(false);
-                m_attackingGlove.transform.position = m_orgGlovePos;
+                bool blocked = m_blockingGloves.activeSelf;
+                bool dodged = m_shouldDodge;
+                RestoreCombatPose();
 
-                if (m_blockingGloves.activeSelf)
+                if (blocked)
                 {
-                    MusicManager.m_instance.PlayPunchBlocked();
-                    m_blockingGloves.SetActive(false);
+                    PlaySound(manager => manager.PlayPunchBlocked());
+                }
+                else if (dodged)
+                {
+                    PlaySound(manager => manager.PlayPunchMiss());
                 }
                 else
                 {
-                    if (m_shouldDodge)
-                    {
-                        MusicManager.m_instance.PlayPunchMiss();
-                        m_shouldDodge = false;
-                        m_turnMarker.transform.position = m_orgCharPos;
-                    }
-                    else
-                    {
-                        MusicManager.m_instance.PlayPunchHit();
-                        UpdateHealth(m_pendingHealth);
-                        m_pendingHealth = 0;
-                        FlashRed();
-                    }
+                    PlaySound(manager => manager.PlayPunchHit());
+                    UpdateHealth(m_pendingHealth);
+                    m_pendingHealth = 0;
+                    FlashRed();
                 }
             }
         }
 
         if (m_shouldDodge)
         {
-            m_turnMarker.transform.position = Vector3.MoveTowards(m_turnMarker.transform.position, m_orgCharPos - (m_turnMarker.transform.up * 100), Time.deltaTime * m_punchSpeed / 2);
+            Vector2 dodgeTarget = m_markerHome + (Vector2.down * m_dodgeDistance);
+            m_markerRect.anchoredPosition = Vector2.MoveTowards(m_markerRect.anchoredPosition, dodgeTarget, Time.deltaTime * m_punchSpeed * 0.5f);
         }
 
         if (m_shouldGainHealth)
         {
-            m_chocoBar.transform.position = Vector3.MoveTowards(m_chocoBar.transform.position, m_orgCharPos, Time.deltaTime * m_punchSpeed);
+            m_chocoRect.anchoredPosition = Vector2.MoveTowards(m_chocoRect.anchoredPosition, m_markerHome, Time.deltaTime * m_punchSpeed);
 
-            if ((m_orgCharPos - m_chocoBar.transform.position).magnitude <= 25.0f)
+            if (Vector2.Distance(m_chocoRect.anchoredPosition, m_markerHome) <= m_arriveDistance)
             {
                 m_shouldGainHealth = false;
                 UpdateHealth(m_pendingHealth);
                 m_pendingHealth = 0;
-                MusicManager.m_instance.PlayHealthGain();
+                PlaySound(manager => manager.PlayHealthGain());
                 m_chocoBar.SetActive(false);
-                m_chocoBar.transform.position = m_orgChocoBarPos;
+                m_chocoRect.anchoredPosition = m_chocoHome;
             }
         }
 
@@ -271,6 +297,7 @@ public class PlayerInfo : MonoBehaviour
     {
         m_pendingHealth = i_val;
         m_shouldGainHealth = true;
+        m_chocoRect.anchoredPosition = m_chocoHome;
         m_chocoBar.SetActive(true);
         m_chocoBar.GetComponentInChildren<Text>().text = "+" + i_val;
     }

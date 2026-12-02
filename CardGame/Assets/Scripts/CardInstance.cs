@@ -31,7 +31,8 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
     private void Start()
     {
-        m_player = NetworkClient.connection.identity.GetComponent<PlayerManagerScript>();
+        if (NetworkClient.connection?.identity != null)
+            m_player = NetworkClient.connection.identity.GetComponent<PlayerManagerScript>();
     }
 
     public void OnClick(MouseControls.GameZone i_zone)
@@ -414,39 +415,39 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     private void JabOnPlay()
     {
         SwitchPriority();   
-        Debug.LogError("Jab Played");
+        Debug.Log("Jab Played");
     }
 
     private void JabWithResponse()
     {       
-        Debug.LogError("Jab with response");
+        Debug.Log("Jab with response");
     }
 
     private void JabNoResponse()
     {       
-        Debug.LogError("Jab no response");
+        Debug.Log("Jab no response");
     }
 
     //Bear Hug methods
     private void BearHugOnPlay()
     {
         SwitchPriority();
-        Debug.LogError("Bear Hug Played");
+        Debug.Log("Bear Hug Played");
     }
 
     private void BearHugWithResponse()
     {
-        Debug.LogError("Bear Hug with response");
+        Debug.Log("Bear Hug with response");
     }
 
     private void BearHugNoResponse()
     {
-        Debug.LogError("Bear Hug no response");
+        Debug.Log("Bear Hug no response");
         int val = 0;
 
         if (m_starSpent)
         {
-            Debug.LogError("Powered up version of bear hug");
+            Debug.Log("Powered up version of bear hug");
             val = 2;
         }
 
@@ -466,21 +467,21 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     private void BellyBumpOnPlay()
     {
         SwitchPriority();
-        Debug.LogError("Belly Bump Played");
+        Debug.Log("Belly Bump Played");
     }
 
     private void BellyBumpWithResponse()
     {
-        Debug.LogError("Belly Bump with response");
+        Debug.Log("Belly Bump with response");
     }
 
     private void BellyBumpNoResponse()
     {
-        Debug.LogError("Belly Bump no response");
+        Debug.Log("Belly Bump no response");
 
         if (m_starSpent)
         {
-            Debug.LogError("Powered up version of belly bump");
+            Debug.Log("Powered up version of belly bump");
         }
 
         if (isOwned)
@@ -497,29 +498,29 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     private void GrizzlySwipesOnPlay()
     {
         SwitchPriority();
-        Debug.LogError("Grizzly Swipes Played");
+        Debug.Log("Grizzly Swipes Played");
     }
 
     private void GrizzlySwipesWithResponse()
     {
-        Debug.LogError("Grizzly Swipes with response");
+        Debug.Log("Grizzly Swipes with response");
     }
 
     private void GrizzlySwipesNoResponse()
     {
-        Debug.LogError("Grizzly Swipes no response");
+        Debug.Log("Grizzly Swipes no response");
     }
 
     //Kodiak Smash methods
     private void KodiakSmashOnPlay()
     {
         SwitchPriority();
-        Debug.LogError("Kodiak Smash Played");
+        Debug.Log("Kodiak Smash Played");
     }
 
     private void KodiakSmashWithResponse()
     {
-        Debug.LogError("Kodiak Smash with response");
+        Debug.Log("Kodiak Smash with response");
     }
 
     private void KodiakSmashNoResponse()
@@ -534,10 +535,10 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             {
                 m_player.AddStar(-1);
             }
-            Debug.LogError("Kodiak Smash powered up");
+            Debug.Log("Kodiak Smash powered up");
         }
 
-        Debug.LogError("Kodiak Smash no response");
+        Debug.Log("Kodiak Smash no response");
 
         if (isOwned)
         {
@@ -556,17 +557,17 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         //GameStateManager.m_instance.SwapAttackingPlayer();
         SwitchPriority();
         GameStateManager.m_instance.SetRedStarPlayed(true);
-        Debug.LogError("Psych Up Played");
+        Debug.Log("Psych Up Played");
     }
 
     private void PsychUpWithResponse()
     {
-        Debug.LogError("Psych Up with response");
+        Debug.Log("Psych Up with response");
     }
 
     private void PsychUpNoResponse()
     {
-        Debug.LogError("Psych Up no response");
+        Debug.Log("Psych Up no response");
 
         if (m_starSpent)
         {
@@ -578,7 +579,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             {
                 //
             }
-            Debug.LogError("Psych Up powered up");
+            Debug.Log("Psych Up powered up");
         }
 
         if (isOwned)
@@ -597,17 +598,17 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     private void RisingUppercutOnPlay()
     {
         SwitchPriority();
-        Debug.LogError("Rising Uppercut Played");
+        Debug.Log("Rising Uppercut Played");
     }
 
     private void RisingUppercutWithResponse()
     {
-        Debug.LogError("Rising Uppercut with response");
+        Debug.Log("Rising Uppercut with response");
     }
 
     private void RisingUppercutNoResponse()
     {
-        Debug.LogError("Rising Uppercut no response");
+        Debug.Log("Rising Uppercut no response");
 
         if (m_starSpent)
         {
@@ -619,7 +620,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             {
                 //
             }
-            Debug.LogError("Rising Uppercut powered up");
+            Debug.Log("Rising Uppercut powered up");
         }
 
         if (isOwned)
@@ -635,12 +636,12 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     //Slip Counter methods
     private void SlipCounterOnPlay()
     {
-        Debug.LogError("Slip Counter Played");
+        Debug.Log("Slip Counter Played");
 
         if (m_starSpent)
         {
             m_card.cardDamage *= 2;
-            Debug.LogError("Slip Counter powered up");
+            Debug.Log("Slip Counter powered up");
         }
 
         if (isOwned)
@@ -657,22 +658,22 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
     private void SlipCounterWithResponse()
     {
-        Debug.LogError("Slip Counter with response");
+        Debug.Log("Slip Counter with response");
     }
 
     private void SlipCounterNoResponse()
     {
-        Debug.LogError("Slip Counter no response");
+        Debug.Log("Slip Counter no response");
     }
 
     //Squirrel Counter methods
     private void SquirrelCounterOnPlay()
     {
-        Debug.LogError("Squirrel Counter Played");
+        Debug.Log("Squirrel Counter Played");
 
         if (m_starSpent)
         {
-            Debug.LogError("Squirrel Counter powered up");
+            Debug.Log("Squirrel Counter powered up");
         }
 
         if (isOwned)
@@ -689,35 +690,35 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
     private void SquirrelCounterWithResponse()
     {
-        Debug.LogError("Squirrel Counter with response");
+        Debug.Log("Squirrel Counter with response");
     }
 
     private void SquirrelCounterNoResponse()
     {
-        Debug.LogError("Squirrel Counter no response");
+        Debug.Log("Squirrel Counter no response");
     }
 
     // Straight Lunge methods
     private void StraightLungeOnPlay()
     {
         SwitchPriority();
-        Debug.LogError("Straight Lunge Played");
+        Debug.Log("Straight Lunge Played");
     }
 
     private void StraightLungeWithResponse()
     {
-        Debug.LogError("Straight Lunge with response");
+        Debug.Log("Straight Lunge with response");
     }
 
     private void StraightLungeNoResponse()
     {
-        Debug.LogError("Straight Lunge no response");
+        Debug.Log("Straight Lunge no response");
         int val = 1;
 
         if (m_starSpent)
         {
             val = 2;
-            Debug.LogError("Straight Lunge powered up");
+            Debug.Log("Straight Lunge powered up");
         }
 
         if (isOwned)
@@ -746,22 +747,22 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             {
                 //
             }
-            Debug.LogError("Taunt powered up");
+            Debug.Log("Taunt powered up");
         }
         GameStateManager.m_instance.SetRedStarPlayed(true);
         SwitchPriority();
-        Debug.LogError("Taunt Played");
+        Debug.Log("Taunt Played");
     }
 
     private void TauntWithResponse()
     {
-        Debug.LogError("Taunt with response");
+        Debug.Log("Taunt with response");
     }
 
     private void TauntNoResponse()
     {
         GameStateManager.m_instance.SetRedStarPlayed(false);
-        Debug.LogError("Taunt no response");
+        Debug.Log("Taunt no response");
     }
 
     // Jolt Haymaker methods
@@ -769,22 +770,22 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     {
         if (m_starSpent)
         {
-            Debug.LogError("Powered up version of jolt haymaker");
+            Debug.Log("Powered up version of jolt haymaker");
             m_cantBeBlocked = true;
         }
 
         SwitchPriority();
-        Debug.LogError("Jolt Haymaker Played");
+        Debug.Log("Jolt Haymaker Played");
     }
 
     private void JoltHaymakerWithResponse()
     {
-        Debug.LogError("Jolt Haymaker with response");
+        Debug.Log("Jolt Haymaker with response");
     }
 
     private void JoltHaymakerNoResponse()
     {
-        Debug.LogError("Jolt Haymaker no response");
+        Debug.Log("Jolt Haymaker no response");
 
         if (isOwned)
         {
@@ -802,13 +803,13 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         //To do, switching not a fix
         //GameStateManager.m_instance.SwapAttackingPlayer();
         SwitchPriority();
-        Debug.LogError("Choco Bar Played");
+        Debug.Log("Choco Bar Played");
         GameStateManager.m_instance.SetRedStarPlayed(true);
     }
 
     private void ChocoBarWithResponse()
     {
-        Debug.LogError("Choco Bar with response");
+        Debug.Log("Choco Bar with response");
     }
 
     private void ChocoBarNoResponse()
@@ -817,7 +818,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
         if(m_starSpent)
         {
-            Debug.LogError("Powered up version of choco bar");
+            Debug.Log("Powered up version of choco bar");
             val = 4;
         }
         else
@@ -835,28 +836,28 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         }
 
         GameStateManager.m_instance.SetRedStarPlayed(false);
-        Debug.LogError("Choco Bar no response");
+        Debug.Log("Choco Bar no response");
     }
 
      //Fake Out methods
     private void FakeOutOnPlay()
     {
         SwitchPriority();
-        Debug.LogError("Fake Out Played");
+        Debug.Log("Fake Out Played");
     }
 
     private void FakeOutWithResponse()
     {
-        Debug.LogError("Fake Out with response");
+        Debug.Log("Fake Out with response");
     }
 
     private void FakeOutNoResponse()
     {
-        Debug.LogError("Fake Out no response");
+        Debug.Log("Fake Out no response");
 
         if (m_starSpent)
         {
-            Debug.LogError("Powered up version of fake out");
+            Debug.Log("Powered up version of fake out");
         }
 
         if (isOwned)

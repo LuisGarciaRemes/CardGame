@@ -9,7 +9,6 @@ public class Deck : NetworkBehaviour
     [SerializeField] private List<CardInfo> DeckList;
     [SerializeField] private Text Amount;
     [SerializeField] private GameObject CardBack;
-    private GameObject ScreenSpace;
     private PlayerManagerScript player;
     private static System.Random rng = new System.Random();
     [SerializeField] private Color m_unselected;
@@ -18,23 +17,31 @@ public class Deck : NetworkBehaviour
 
     private void Start()
     {
-        ScreenSpace = GameObject.Find("Screen Overlay (Hand)");
-        Amount.text = DeckList.Count.ToString();
+        if (DeckList == null)
+            DeckList = new List<CardInfo>();
 
-        if (DeckList.Count <= 0)
+        if (Amount != null)
+            Amount.text = DeckList.Count.ToString();
+
+        if (DeckList.Count <= 0 && CardBack != null)
         {
             CardBack.SetActive(false);
         }
-
-        player = NetworkClient.connection.identity.GetComponent<PlayerManagerScript>();
+        
+        if (NetworkClient.connection?.identity != null)
+            player = NetworkClient.connection.identity.GetComponent<PlayerManagerScript>();
     }
 
     public void DrawTopCard()
     {
+        Transform cardParent = BoardManager.Instance != null ? BoardManager.Instance.CardParent : null;
+        if (player == null || cardParent == null || DeckList == null)
+            return;
+
         if (DeckList.Count > 0)
         {
             CardInfo tempinfo = DeckList[DeckList.Count - 1];
-            player.CmdSpawnCard(ScreenSpace.transform,tempinfo);
+            player.CmdSpawnCard(cardParent, tempinfo);
             DeckList.RemoveAt(DeckList.Count - 1);
             CmdRemoveCardFromDeck();
             player.SetCardsDrawn(player.GetCardsDrawn()+1);

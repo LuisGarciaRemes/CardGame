@@ -1,0 +1,44 @@
+using UnityEngine;
+
+public class HudManager : MonoBehaviour
+{
+    public static HudManager Instance { get; private set; }
+
+    [SerializeField] private PlayerInfo m_playerInfo;
+    [SerializeField] private PlayerInfo m_opponentInfo;
+    [SerializeField] private CardUI m_highlightedCard;
+    [SerializeField] private CharSelect m_characterSelect;
+    [SerializeField] private MouseControls m_controls;
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Debug.LogError("More than one HudManager is in the scene.");
+            return;
+        }
+
+        Instance = this;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
+    public PlayerInfo PlayerInfo => BoardManager.Activate(m_playerInfo);
+    public PlayerInfo OpponentInfo => BoardManager.Activate(m_opponentInfo);
+    public CardUI HighlightedCard => BoardManager.Activate(m_highlightedCard);
+    public CharSelect CharacterSelect => m_characterSelect;
+    public MouseControls Controls => m_controls;
+
+    public void SetCharacterSelectVisible(bool visible)
+    {
+        if (m_characterSelect == null)
+            return;
+
+        if (m_characterSelect.gameObject.activeSelf != visible)
+            m_characterSelect.gameObject.SetActive(visible);
+    }
+}

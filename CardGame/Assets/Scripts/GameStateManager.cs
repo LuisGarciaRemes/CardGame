@@ -14,6 +14,7 @@ public class GameStateManager : MonoBehaviour
     private bool m_hasChosenFirstAttacker = false;
     [SerializeField] private MouseControls m_controls;
     private bool m_redStarPlayed = false;
+    private readonly HashSet<PlayerManagerScript> m_players = new HashSet<PlayerManagerScript>();
 
     private void Awake()
     {
@@ -109,6 +110,55 @@ public class GameStateManager : MonoBehaviour
     public void SetRedStarPlayed(bool i_val)
     {
         m_redStarPlayed = i_val;
+    }
+
+    public void ResetMatch()
+    {
+        m_isGameOver = true;
+        m_hasChosenFirstAttacker = false;
+        m_currPhase = RoundPhase.RoundStart;
+        m_attackingPlayer = null;
+        m_defendingPlayer = null;
+        m_lastPlayedCard = null;
+        m_redStarPlayed = false;
+    }
+
+    public void RegisterPlayer(PlayerManagerScript player)
+    {
+        if (player != null)
+            m_players.Add(player);
+    }
+
+    public void UnregisterPlayer(PlayerManagerScript player)
+    {
+        if (player != null)
+            m_players.Remove(player);
+    }
+
+    public int PlayerCount
+    {
+        get
+        {
+            m_players.RemoveWhere(player => player == null);
+            return m_players.Count;
+        }
+    }
+
+    public PlayerManagerScript FindOpponent(PlayerManagerScript self)
+    {
+        m_players.RemoveWhere(player => player == null);
+        PlayerManagerScript opponent = null;
+        int count = 0;
+        foreach (PlayerManagerScript player in m_players)
+        {
+            if (player == self)
+                continue;
+
+            opponent = player;
+            count++;
+        }
+
+        return count == 1 ? opponent : null;
     }
 
 }

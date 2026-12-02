@@ -1,5 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using Mirror;
 using System;
@@ -38,31 +37,64 @@ public class PlayerManagerScript : NetworkBehaviour
 
     [SerializeField] private PlayerInfo m_myInfo;
     private int m_deckID = -1;
+    private bool m_hasReadied = false;
 
     private int m_drawnThisRound = 0;
     private bool m_spentStar = false;
 
+    public override void OnStartServer()
+    {
+        base.OnStartServer();
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.RegisterPlayer(this);
+    }
+
+    public override void OnStopServer()
+    {
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.UnregisterPlayer(this);
+        base.OnStopServer();
+    }
+
     public override void OnStartClient()
     {
         base.OnStartClient();
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.RegisterPlayer(this);
+
         if (isOwned)
         {
-            CmdCreateDeckAndDiscard(m_deckID = GameObject.Find("CharSelect").GetComponent<CharSelect>().GetDeckID());
+            if (GameStateManager.m_instance != null)
+                GameStateManager.m_instance.ResetMatch();
+            MouseControls.ResetReadyCount();
+
+            CharSelect charSelect = HudManager.Instance != null ? HudManager.Instance.CharacterSelect : null;
+            if (charSelect == null)
+            {
+                Debug.LogError("Character select is missing. Pick a character before joining.");
+                return;
+            }
+
+            m_deckID = charSelect.GetDeckID();
+            if(m_deckID >= 0)
+                CmdCreateDeckAndDiscard(m_deckID);
+            else
+                Debug.LogError("Please stop the current client and make sure you have a character selected before trying again");
         }
     }
 
     public override void OnStopClient()
     {
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.UnregisterPlayer(this);
+
         base.OnStopClient();
         if (isOwned)
         {
-            GameObject.Find("CharSelect").SetActive(true);
+            MouseControls.ResetReadyCount();
+            if (HudManager.Instance != null)
+                HudManager.Instance.SetCharacterSelectVisible(true);
         }
-    }
-
-    private void Start()
-    {
-        MouseControls.AddPlayerInGame();
     }
 
     [Command]
@@ -176,129 +208,208 @@ public class PlayerManagerScript : NetworkBehaviour
     [Command]
     public void CmdCreateDeckAndDiscard(int i_deckID)
     {
-        GameObject overlay = GameObject.Find("Screen Space (World)");
-        GameObject temp = Instantiate(DeckPrefab, overlay.transform);
-        NetworkServer.Spawn(temp,connectionToClient);
+        if (BoardManager.Instance == null || BoardManager.Instance.DeckParent == null || DeckPrefab == null || DiscardPrefab == null)
+        {
+            Debug.LogError("Cannot create a deck and discard. Board manager or prefabs are missing.");
+            return;
+        }
+
+        if (m_characters == null || i_deckID < 0 || i_deckID >= m_characters.Count)
+        {
+            Debug.LogError("Cannot create a deck for an invalid character.");
+            return;
+        }
+
+        Transform deckParent = BoardManager.Instance.DeckParent;
+        GameObject temp = Instantiate(DeckPrefab, deckParent);
+        NetworkServer.Spawn(temp, connectionToClient);
         m_myDeck = temp.GetComponent<Deck>();
-        m_deckID = i_deckID;
-        m_myDeck.SetDeckList(m_characters[m_deckID].m_deckList);
-        temp = Instantiate(DiscardPrefab, overlay.transform);
+        temp = Instantiate(DiscardPrefab, deckParent);
         NetworkServer.Spawn(temp, connectionToClient);
         m_myDiscard = temp.GetComponent<DiscardPile>();
-        m_myHand = GameObject.Find("MyHand");
-        m_oppHand = GameObject.Find("OppHand");
-        m_myArea = GameObject.Find("MyArea");
-        m_oppArea = GameObject.Find("OppArea");
-        m_myInfo = GameObject.Find("PlayerInfo").GetComponent<PlayerInfo>();
-        RpcSetMyPlayerReferences(m_myDeck.gameObject,m_myDiscard.gameObject,m_deckID);
+        if (m_myDeck == null || m_myDiscard == null)
+        {
+            Debug.LogError("Spawned deck or discard is missing its component.");
+            return;
+        }
+
+        m_deckID = i_deckID;
+        m_myDeck.SetDeckList(m_characters[m_deckID].m_deckList);
+        m_myHand = BoardManager.Instance.MyHand;
+        m_oppHand = BoardManager.Instance.OppHand;
+        m_myArea = BoardManager.Instance.MyArea;
+        m_oppArea = BoardManager.Instance.OppArea;
+        m_myInfo = HudManager.Instance != null ? HudManager.Instance.PlayerInfo : null;
+        RpcSetMyPlayerReferences(m_myDeck.gameObject, m_myDiscard.gameObject, m_deckID);
     }
 
     [ClientRpc]
-    public void RpcSetMyPlayerReferences(GameObject myDeck, GameObject myDiscard , int i_deckID)
+    public void RpcSetMyPlayerReferences(GameObject myDeck, GameObject myDiscard, int i_deckID)
     {
-        if (isOwned)
+        if (!isOwned)
+            return;
+
+        if (myDeck == null || myDiscard == null)
         {
-            GameObject overlay = GameObject.Find("Screen Space (World)");
-            m_highlightedCard = GameObject.Find("HighlightedPrefab").GetComponent<CardUI>();
-            m_myDeck = myDeck.GetComponent<Deck>();
-            m_deckID = i_deckID;
-            m_myDeck.SetDeckList(m_characters[m_deckID].m_deckList);
-            m_myDeck.Shuffle();
-            myDeck.name = "MyDeck";            
-            m_myDiscard = myDiscard.GetComponent<DiscardPile>();
-            myDiscard.name = "MyDiscard";
-            m_myHand = GameObject.Find("MyHand");
-            m_oppHand = GameObject.Find("OppHand");
-            m_myArea = GameObject.Find("MyArea");
-            m_oppArea = GameObject.Find("OppArea");
-            m_myInfo = GameObject.Find("PlayerInfo").GetComponent<PlayerInfo>();
-            m_myInfo.UpdateCharacterStats(m_characters[i_deckID]);
-            UpdateCharStats();
-            m_myDeck.gameObject.transform.SetParent(overlay.transform, false);
-            m_myDiscard.gameObject.transform.SetParent(overlay.transform, false);
-            m_myDeck.gameObject.transform.localPosition = new Vector3(347.5f, -155.0f, 0.0f);
-            m_myDiscard.gameObject.transform.localPosition = new Vector3(-347.5f, -155.0f, 0.0f);
-            m_myDeck.transform.localScale = new Vector3(1.0f, 1.0f, 1.0f);
-            m_myDiscard.transform.localScale = new Vector3(1.0f, 1.0f, 1.0f);
-            this.gameObject.name = "MyPlayer";
-            GameObject.Find("Controls").GetComponent<MouseControls>().SetPlayer(this);
+            Debug.LogError("Deck or discard spawn was missing.");
+            return;
         }
+
+        if (m_characters == null || i_deckID < 0 || i_deckID >= m_characters.Count)
+        {
+            Debug.LogError("Selected character deck is invalid.");
+            return;
+        }
+
+        if (BoardManager.Instance == null || HudManager.Instance == null || BoardManager.Instance.DeckParent == null)
+        {
+            Debug.LogError("Board or HUD manager is missing.");
+            return;
+        }
+
+        m_myHand = BoardManager.Instance.MyHand;
+        m_oppHand = BoardManager.Instance.OppHand;
+        m_myArea = BoardManager.Instance.MyArea;
+        m_oppArea = BoardManager.Instance.OppArea;
+        m_highlightedCard = HudManager.Instance.HighlightedCard;
+        m_myInfo = HudManager.Instance.PlayerInfo;
+        MouseControls mouseControls = HudManager.Instance.Controls;
+        m_myDeck = myDeck.GetComponent<Deck>();
+        m_myDiscard = myDiscard.GetComponent<DiscardPile>();
+
+        if (m_highlightedCard == null || m_myInfo == null || mouseControls == null || m_myDeck == null || m_myDiscard == null || m_myHand == null || m_oppHand == null || m_myArea == null || m_oppArea == null)
+        {
+            Debug.LogError("Local player UI is missing a required reference.");
+            return;
+        }
+
+        m_deckID = i_deckID;
+        m_myDeck.SetDeckList(m_characters[m_deckID].m_deckList);
+        m_myDeck.Shuffle();
+        myDeck.name = "MyDeck";
+        myDiscard.name = "MyDiscard";
+        m_myInfo.UpdateCharacterStats(m_characters[i_deckID]);
+        UpdateCharStats();
+        m_myDeck.transform.SetParent(BoardManager.Instance.DeckParent, false);
+        m_myDiscard.transform.SetParent(BoardManager.Instance.DeckParent, false);
+        m_myDeck.transform.localPosition = BoardManager.Instance.LocalDeckPosition;
+        m_myDiscard.transform.localPosition = BoardManager.Instance.LocalDiscardPosition;
+        m_myDeck.transform.localScale = Vector3.one;
+        m_myDiscard.transform.localScale = Vector3.one;
+        gameObject.name = "MyPlayer";
+        mouseControls.SetPlayer(this);
+        HudManager.Instance.SetCharacterSelectVisible(false);
     }
 
     [Command]
     public void CmdSetOpposingReferences()
     {
-        GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
-        int tempID = -1;
-
-        foreach(GameObject player in players)
+        if (GameStateManager.m_instance == null)
         {
-            if(player.GetComponent<PlayerManagerScript>() != this)
-            {
-                tempID = player.GetComponent<PlayerManagerScript>().m_deckID;
-            }
+            Debug.LogError("GameStateManager is missing.");
+            return;
         }
 
-        if(GameStateManager.m_instance.FirstPlayerChosen() == false)
+        PlayerManagerScript opponent = GameStateManager.m_instance.FindOpponent(this);
+
+        if (m_hasReadied)
+            return;
+
+        if (opponent == null || opponent.m_myDeck == null || opponent.m_myDiscard == null)
+        {
+            Debug.LogError("Both players need a deck and discard before readying up.");
+            return;
+        }
+
+        m_hasReadied = true;
+
+        if (!GameStateManager.m_instance.FirstPlayerChosen())
         {
             GameStateManager.m_instance.SetFirstPlayerChosen(true);
 
-            switch(UnityEngine.Random.Range(0, 2))
-            {
-                case 0:
-                    GameStateManager.m_instance.SetAttackingPlayer(players[0].GetComponent<PlayerManagerScript>());
-                    players[0].GetComponent<PlayerManagerScript>().RpcSetAsAttacker();
-                    GameStateManager.m_instance.SetDefendingPlayer(players[1].GetComponent<PlayerManagerScript>());
-                    players[1].GetComponent<PlayerManagerScript>().RpcSetAsDefender();
+            bool localPlayerAttacksFirst = UnityEngine.Random.Range(0, 2) == 0;
+            PlayerManagerScript attacker = localPlayerAttacksFirst ? this : opponent;
+            PlayerManagerScript defender = localPlayerAttacksFirst ? opponent : this;
 
-                    break;
-                case 1:
-                    GameStateManager.m_instance.SetAttackingPlayer(players[1].GetComponent<PlayerManagerScript>());
-                    players[1].GetComponent<PlayerManagerScript>().RpcSetAsAttacker();
-                    GameStateManager.m_instance.SetDefendingPlayer(players[0].GetComponent<PlayerManagerScript>());
-                    players[0].GetComponent<PlayerManagerScript>().RpcSetAsDefender();
-                    break;
-                default:
-                    break;
-            }
+            GameStateManager.m_instance.SetAttackingPlayer(attacker);
+            GameStateManager.m_instance.SetDefendingPlayer(defender);
+            attacker.RpcSetAsAttacker();
+            defender.RpcSetAsDefender();
         }
-        RpcSetOppPlayerReferences(tempID);
+
+        RpcSetOppPlayerReferences(opponent, opponent.m_myDeck, opponent.m_myDiscard, opponent.m_deckID);
+        RpcPlayerIsReady();
     }
 
     [ClientRpc]
-    public void RpcSetOppPlayerReferences(int i_deckID)
+    public void RpcSetOppPlayerReferences(PlayerManagerScript opponent, Deck opponentDeck, DiscardPile opponentDiscard, int i_deckID)
     {
-        if (isOwned)
+        if (opponent == null)
+            return;
+
+        if (!isOwned)
         {
-            GameStateManager.m_instance.SetFirstPlayerChosen(true);
-            GameObject overlay = GameObject.Find("Screen Space (World)");
-            m_oppDeck = GameObject.Find("OppDeck(Clone)").GetComponent<Deck>();
-            m_oppDiscard = GameObject.Find("OppDiscard(Clone)").GetComponent<DiscardPile>();
-            m_oppDeck.gameObject.transform.SetParent(overlay.transform, false);
-            m_oppDiscard.gameObject.transform.SetParent(overlay.transform, false);
-            m_oppDeck.gameObject.transform.localPosition = new Vector3(-347.5f, 155.0f, 0.0f);
-            m_oppDiscard.gameObject.transform.localPosition = new Vector3(347.5f, 155.0f, 0.0f);
-            m_oppDeck.transform.localScale = new Vector3(1.0f, 1.0f, 1.0f);
-            m_oppDiscard.transform.localScale = new Vector3(1.0f, 1.0f, 1.0f);
-            m_oppPlayer = GameObject.Find("OppPlayer(Clone)").GetComponent<PlayerManagerScript>();
-            m_oppPlayer.m_myDeck = m_oppDeck;
-            m_oppPlayer.m_myDiscard = m_oppDiscard;
-            m_oppPlayer.m_oppDeck = m_myDeck;
-            m_oppPlayer.m_oppDiscard = m_myDiscard;
-            m_oppPlayer.m_myHand = m_oppHand;
-            m_oppPlayer.m_myArea = m_oppArea;
-            m_oppPlayer.m_oppArea = m_myArea;
-            m_oppPlayer.m_deckID = i_deckID;
-            m_oppPlayer.m_myDeck.SetDeckList(m_characters[i_deckID].m_deckList);
-            m_oppPlayer.m_oppHand = m_myHand;
-            m_oppPlayer.m_myInfo = GameObject.Find("OpponentInfo").GetComponent<PlayerInfo>();
-            m_oppPlayer.m_myInfo.UpdateCharacterStats(m_characters[i_deckID]);
-            m_oppPlayer.UpdateCharStats();
+            m_oppPlayer = opponent;
+            return;
         }
-        else
+
+        if (opponentDeck == null || opponentDiscard == null)
         {
-            m_oppPlayer = GameObject.Find("MyPlayer").GetComponent<PlayerManagerScript>();
-        }     
+            Debug.LogError("Opponent deck or discard was not available.");
+            return;
+        }
+
+        if (m_characters == null || i_deckID < 0 || i_deckID >= m_characters.Count)
+        {
+            Debug.LogError("Opponent deck id is invalid.");
+            return;
+        }
+
+        if (BoardManager.Instance == null || HudManager.Instance == null || BoardManager.Instance.DeckParent == null)
+        {
+            Debug.LogError("Opponent board UI is missing.");
+            return;
+        }
+
+        PlayerInfo opponentInfo = HudManager.Instance.OpponentInfo;
+        if (opponentInfo == null)
+        {
+            Debug.LogError("OpponentInfo is missing PlayerInfo.");
+            return;
+        }
+
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.SetFirstPlayerChosen(true);
+
+        m_oppPlayer = opponent;
+        m_oppDeck = opponentDeck;
+        m_oppDiscard = opponentDiscard;
+        m_oppDeck.transform.SetParent(BoardManager.Instance.DeckParent, false);
+        m_oppDiscard.transform.SetParent(BoardManager.Instance.DeckParent, false);
+        m_oppDeck.transform.localPosition = BoardManager.Instance.OpponentDeckPosition;
+        m_oppDiscard.transform.localPosition = BoardManager.Instance.OpponentDiscardPosition;
+        m_oppDeck.transform.localScale = Vector3.one;
+        m_oppDiscard.transform.localScale = Vector3.one;
+        m_oppDeck.SetOutline(false);
+        m_oppPlayer.m_myDeck = m_oppDeck;
+        m_oppPlayer.m_myDiscard = m_oppDiscard;
+        m_oppPlayer.m_oppDeck = m_myDeck;
+        m_oppPlayer.m_oppDiscard = m_myDiscard;
+        m_oppPlayer.m_myHand = m_oppHand;
+        m_oppPlayer.m_myArea = m_oppArea;
+        m_oppPlayer.m_oppArea = m_myArea;
+        m_oppPlayer.m_deckID = i_deckID;
+        m_oppPlayer.m_myDeck.SetDeckList(m_characters[i_deckID].m_deckList);
+        m_oppPlayer.m_oppHand = m_myHand;
+        m_oppPlayer.m_myInfo = opponentInfo;
+        m_oppPlayer.m_myInfo.UpdateCharacterStats(m_characters[i_deckID]);
+        m_oppPlayer.UpdateCharStats();
+
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.SetGameOver(false);
+
+        if (HudManager.Instance.Controls != null)
+            HudManager.Instance.Controls.HideActionButton();
     }
 
     [Command]
@@ -468,7 +579,7 @@ public class PlayerManagerScript : NetworkBehaviour
 
     public int GetHandCardCount()
     {
-        return m_myHand.transform.childCount;
+        return m_myHand != null ? m_myHand.transform.childCount : 0;
     }
 
     public int GetCardsDrawn()
@@ -484,7 +595,8 @@ public class PlayerManagerScript : NetworkBehaviour
     public void SetCanDraw(bool i_bool)
     {
         m_canDraw = i_bool;
-        m_myDeck.SetOutline(i_bool);
+        if (m_myDeck != null)
+            m_myDeck.SetOutline(i_bool);
     }
 
     public void SetCanDiscard(bool i_bool)
@@ -496,6 +608,11 @@ public class PlayerManagerScript : NetworkBehaviour
     public Deck GetMyDeck()
     {
         return m_myDeck;
+    }
+
+    public GameObject GetMyArea()
+    {
+        return m_myArea;
     }
 
     public Deck GetOppDeck()
@@ -528,6 +645,12 @@ public class PlayerManagerScript : NetworkBehaviour
     [ClientRpc]
     public void RpcSetInitialMarkers()
     {
+        if (m_myInfo == null || m_oppPlayer == null || m_oppPlayer.GetMyInfo() == null)
+        {
+            Debug.LogError("Cannot set turn markers before both players are wired up.");
+            return;
+        }
+
         m_myInfo.SetSelected();
         m_oppPlayer.GetMyInfo().SetUnselected();
     }
@@ -535,6 +658,24 @@ public class PlayerManagerScript : NetworkBehaviour
     [ClientRpc]
     public void RpcPassTheTurn()
     {
+        if (m_oppPlayer == null || m_myInfo == null || m_oppPlayer.GetMyInfo() == null || GameStateManager.m_instance == null)
+        {
+            Debug.LogError("Cannot pass the turn before both players are wired up.");
+            return;
+        }
+
+        if (GameStateManager.m_instance.GetLastPlayedCard())
+        {
+            GameStateManager.m_instance.GetLastPlayedCard().NoResponse();
+        }
+
+        GameStateManager.m_instance.SetLastPlayedCard(null);
+
+        if(this == GameStateManager.m_instance.GetAttackingPlayer())
+        {
+            GameStateManager.m_instance.SwapAttackingPlayer();
+        }
+
         //Because a card instance will always have the localPlayer as its player reference.
         if (isOwned)
         {
@@ -557,28 +698,26 @@ public class PlayerManagerScript : NetworkBehaviour
             GetOppPlayer().m_myInfo.SetSelected();
             m_spentStar = false;
         }
-
-        if (GameStateManager.m_instance.GetLastPlayedCard())
-        {
-            GameStateManager.m_instance.GetLastPlayedCard().NoResponse();
-        }
-
-        GameStateManager.m_instance.SetLastPlayedCard(null);
-
-        if(this == GameStateManager.m_instance.GetAttackingPlayer())
-        {
-            GameStateManager.m_instance.SwapAttackingPlayer();
-        }
     }
 
     public void UpdatePlayable()
     {
-        m_myHand.GetComponent<PlayerHandManager>().SetPlayableCards(this);
+        if (m_myHand == null)
+            return;
+
+        PlayerHandManager hand = m_myHand.GetComponent<PlayerHandManager>();
+        if (hand != null)
+            hand.SetPlayableCards(this);
     }
 
     public void SetAllUnplayable()
     {
-        m_myHand.GetComponent<PlayerHandManager>().SetAllUnplayable();
+        if (m_myHand == null)
+            return;
+
+        PlayerHandManager hand = m_myHand.GetComponent<PlayerHandManager>();
+        if (hand != null)
+            hand.SetAllUnplayable();
     }
 
     public bool WasStarSpent()
@@ -588,7 +727,7 @@ public class PlayerManagerScript : NetworkBehaviour
 
     public void SetStarSpent(bool i_val)
     {
-        Debug.LogError("Star spent set to: " + i_val);
+        Debug.Log("Star spent set to: " + i_val);
         m_spentStar = i_val;
     }
 
