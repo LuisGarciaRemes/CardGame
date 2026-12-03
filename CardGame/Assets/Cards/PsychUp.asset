@@ -14,7 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cardName: Psych Up
   art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
-  cardText: "Reset your Daze value if this lands\n\n    Star: Draw a card if this lands"
+  cardText: 'Reset your Daze value if this lands
+
+
+    <sprite=0>: Draw a card if
+    this lands'
   cardType: 1
   star: 3
   symbol: 8

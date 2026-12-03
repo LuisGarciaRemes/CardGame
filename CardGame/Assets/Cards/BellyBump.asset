@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cardName: Belly Bump
   art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
-  cardText: "This cannot be Countered\n\n    Star: Your opp discards a random Blue\n    card if this lands"
+  cardText: "This cannot be Countered\n\n<sprite=0>: Your opp discards a random Blue\n   
+    card if this lands"
   cardType: 0
   star: 2
   symbol: 1

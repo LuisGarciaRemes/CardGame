@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cardName: Rising Uppercut
   art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
-  cardText: "Star: Double your opp Daze value if this lands (rounded down)"
+  cardText: '<sprite=0>: Double your opp Daze value if this lands (rounded down)'
   cardType: 0
   star: 2
   symbol: 2

@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cardName: Fake Out
   art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
-  cardText: "You are still the attacker if your opp responds\n\n    Star: Your next\n    Strike cannot be Dodged if this lands"
+  cardText: "You are still the attacker if your opp responds\n\n<sprite=0>: Your
+    next\n    Strike cannot be Dodged if this lands"
   cardType: 1
   star: 1
   symbol: 10

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cardName: Straight Lunge
   art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
-  cardText: "Star: Your opp loses an additional Star if this lands"
+  cardText: '<sprite=0>: Your opp loses an additional Star if this lands'
   cardType: 0
   star: 1
   symbol: 1

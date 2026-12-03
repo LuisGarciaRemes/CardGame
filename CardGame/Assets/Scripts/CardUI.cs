@@ -1,18 +1,16 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
-using Mirror;
+using TMPro;
 
 public class CardUI : MonoBehaviour
 {
     [SerializeField] Image cardArt;
     [SerializeField] Image starValue;
     [SerializeField] Image cardSymbol;
-    [SerializeField] Text cardDamageText;
-    [SerializeField] Text cardText;
-    [SerializeField] Text cardTypeText;
-    [SerializeField] Text cardNameText;
+    [SerializeField] TextMeshProUGUI cardDamageText;
+    [SerializeField] TextMeshProUGUI cardText;
+    [SerializeField] TextMeshProUGUI cardTypeText;
+    [SerializeField] TextMeshProUGUI cardNameText;
     [SerializeField] Image cardOutline;
     [SerializeField] CardSpriteCatalog m_catalog;
     internal CardInfo card;
