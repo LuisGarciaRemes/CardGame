@@ -87,6 +87,22 @@ public class Deck : NetworkBehaviour
         }
     }
 
+    public void SetDeckOrder(int[] cardIds)
+    {
+        List<CardInfo> cards = new List<CardInfo>();
+        if (cardIds != null)
+        {
+            for (int i = 0; i < cardIds.Length; i++)
+            {
+                CardInfo info = CardLibrary.Get((CardId)cardIds[i]);
+                if (info != null)
+                    cards.Add(info);
+            }
+        }
+
+        SetDeckList(cards);
+    }
+
     public void SetDeckList(List<CardInfo> i_DeckList)
     {
         DeckList = new List<CardInfo>(i_DeckList);

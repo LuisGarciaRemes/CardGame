@@ -17,6 +17,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     private int m_runtimeDamage;
     [SerializeField] private GameObject m_cardBack;
     private PlayerManagerScript m_player;
+    [SyncVar] private PlayerManagerScript m_owner;
     private const int MAXPLAYEDCARDS = 5;
     private bool m_canPlay = false;
     private bool m_cantBeBlocked = false;
@@ -147,9 +148,9 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     [ClientRpc]
     public void RpcPlayCard()
     {
-        PlayerManagerScript owner = m_player;
-        if (m_player != null && !isOwned)
-            owner = m_player.GetOppPlayer();
+        PlayerManagerScript owner = m_owner;
+        if (owner == null && m_player != null)
+            owner = isOwned ? m_player : m_player.GetOppPlayer();
 
         m_starSpent = owner != null && owner.WasStarSpent();
 
@@ -400,6 +401,13 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     }
 
     public PlayerManagerScript Player => m_player;
+    public PlayerManagerScript Owner => m_owner;
+
+    [Server]
+    public void SetOwner(PlayerManagerScript owner)
+    {
+        m_owner = owner;
+    }
     public bool IsOwner => isOwned;
     public bool StarWasSpent => m_starSpent;
     public int Damage => m_runtimeDamage;

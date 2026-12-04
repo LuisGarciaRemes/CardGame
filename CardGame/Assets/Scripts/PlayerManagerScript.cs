@@ -37,6 +37,7 @@ public class PlayerManagerScript : NetworkBehaviour
 
     [SerializeField] private PlayerInfo m_myInfo;
     private int m_deckID = -1;
+    private int[] m_deckOrder = Array.Empty<int>();
     private bool m_hasReadied = false;
 
     private int m_drawnThisRound = 0;
@@ -82,14 +83,20 @@ public class PlayerManagerScript : NetworkBehaviour
 
         DestroySpawnedCards(connectionToClient);
 
+        if (m_myDeck != null && m_characters != null && m_deckID >= 0 && m_deckID < m_characters.Count)
+        {
+            m_deckOrder = BuildShuffledOrder(m_characters[m_deckID].m_deckList);
+            m_myDeck.SetDeckOrder(m_deckOrder);
+        }
+
         if (GameStateManager.m_instance != null)
             GameStateManager.m_instance.ResetMatch();
 
-        RpcResetForNewOpponent();
+        RpcResetForNewOpponent(m_deckOrder);
     }
 
     [ClientRpc]
-    public void RpcResetForNewOpponent()
+    public void RpcResetForNewOpponent(int[] deckOrder)
     {
         m_hasReadied = false;
         m_canDraw = false;
@@ -104,10 +111,10 @@ public class PlayerManagerScript : NetworkBehaviour
         m_oppDeck = null;
         m_oppDiscard = null;
 
-        if (m_myDeck != null && m_characters != null && m_deckID >= 0 && m_deckID < m_characters.Count)
+        if (m_myDeck != null && deckOrder != null && deckOrder.Length > 0)
         {
-            m_myDeck.SetDeckList(m_characters[m_deckID].m_deckList);
-            m_myDeck.Shuffle();
+            m_deckOrder = deckOrder;
+            m_myDeck.SetDeckOrder(deckOrder);
             m_myDeck.SetOutline(false);
         }
 
@@ -206,10 +213,12 @@ public class PlayerManagerScript : NetworkBehaviour
     public void CmdSpawnCard(Transform i_trans, CardId i_id)
     {
         GameObject temp = Instantiate(CardPrefab, i_trans);
+        CardInstance card = temp.GetComponent<CardInstance>();
+        card.SetOwner(this);
         NetworkServer.Spawn(temp, connectionToClient);
         CardInfo info = CardLibrary.Get(i_id);
-        temp.GetComponent<CardInstance>().LoadCardInfo(info);
-        temp.GetComponent<CardInstance>().SetCardState(CardInstance.CardState.Selected);
+        card.LoadCardInfo(info);
+        card.SetCardState(CardInstance.CardState.Selected);
         temp.GetComponent<CardUI>().LoadCard(info);
         RpcSetHeldCard(temp, i_id);
     }
@@ -341,13 +350,14 @@ public class PlayerManagerScript : NetworkBehaviour
         }
 
         m_deckID = i_deckID;
-        m_myDeck.SetDeckList(m_characters[m_deckID].m_deckList);
+        m_deckOrder = BuildShuffledOrder(m_characters[m_deckID].m_deckList);
+        m_myDeck.SetDeckOrder(m_deckOrder);
         m_myHand = BoardManager.Instance.MyHand;
         m_oppHand = BoardManager.Instance.OppHand;
         m_myArea = BoardManager.Instance.MyArea;
         m_oppArea = BoardManager.Instance.OppArea;
         m_myInfo = HudManager.Instance != null ? HudManager.Instance.PlayerInfo : null;
-        RpcSetMyPlayerReferences(m_myDeck.gameObject, m_myDiscard.gameObject, m_deckID);
+        RpcSetMyPlayerReferences(m_myDeck.gameObject, m_myDiscard.gameObject, m_deckID, m_deckOrder);
         PublishExistingOpponent();
     }
 
@@ -360,24 +370,24 @@ public class PlayerManagerScript : NetworkBehaviour
         if (opponent == null || opponent.m_myDeck == null || opponent.m_myDiscard == null)
             return;
 
-        opponent.RpcPresentToOpponents(opponent.m_myDeck.gameObject, opponent.m_myDiscard.gameObject, opponent.m_deckID);
+        opponent.RpcPresentToOpponents(opponent.m_myDeck.gameObject, opponent.m_myDiscard.gameObject, opponent.m_deckID, opponent.m_deckOrder);
     }
 
     [ClientRpc]
-    public void RpcPresentToOpponents(GameObject deck, GameObject discard, int deckId)
+    public void RpcPresentToOpponents(GameObject deck, GameObject discard, int deckId, int[] deckOrder)
     {
         if (isOwned)
             return;
 
-        ShowAsOpponent(deck, discard, deckId);
+        ShowAsOpponent(deck, discard, deckId, deckOrder);
     }
 
     [ClientRpc]
-    public void RpcSetMyPlayerReferences(GameObject myDeck, GameObject myDiscard, int i_deckID)
+    public void RpcSetMyPlayerReferences(GameObject myDeck, GameObject myDiscard, int i_deckID, int[] deckOrder)
     {
         if (!isOwned)
         {
-            ShowAsOpponent(myDeck, myDiscard, i_deckID);
+            ShowAsOpponent(myDeck, myDiscard, i_deckID, deckOrder);
             return;
         }
 
@@ -416,8 +426,8 @@ public class PlayerManagerScript : NetworkBehaviour
         }
 
         m_deckID = i_deckID;
-        m_myDeck.SetDeckList(m_characters[m_deckID].m_deckList);
-        m_myDeck.Shuffle();
+        m_deckOrder = deckOrder ?? Array.Empty<int>();
+        m_myDeck.SetDeckOrder(m_deckOrder);
         myDeck.name = "MyDeck";
         myDiscard.name = "MyDiscard";
         m_myInfo.UpdateCharacterStats(m_characters[i_deckID]);
@@ -428,11 +438,14 @@ public class PlayerManagerScript : NetworkBehaviour
         HudManager.Instance.SetCharacterSelectVisible(false);
     }
 
-    private void ShowAsOpponent(GameObject deck, GameObject discard, int deckId)
+    private void ShowAsOpponent(GameObject deck, GameObject discard, int deckId, int[] deckOrder)
     {
         Vector3 deckPosition = BoardManager.Instance != null ? BoardManager.Instance.OpponentDeckPosition : Vector3.zero;
         Vector3 discardPosition = BoardManager.Instance != null ? BoardManager.Instance.OpponentDiscardPosition : Vector3.zero;
         PlaceDeckAndDiscard(deck, discard, deckPosition, discardPosition);
+        m_deckOrder = deckOrder ?? Array.Empty<int>();
+        if (m_myDeck != null)
+            m_myDeck.SetDeckOrder(m_deckOrder);
 
         if (HudManager.Instance != null && HudManager.Instance.OpponentInfo != null && m_characters != null && deckId >= 0 && deckId < m_characters.Count)
             HudManager.Instance.OpponentInfo.UpdateCharacterStats(m_characters[deckId]);
@@ -497,12 +510,12 @@ public class PlayerManagerScript : NetworkBehaviour
             defender.RpcSetAsDefender();
         }
 
-        RpcSetOppPlayerReferences(opponent, opponent.m_myDeck, opponent.m_myDiscard, opponent.m_deckID);
+        RpcSetOppPlayerReferences(opponent, opponent.m_myDeck, opponent.m_myDiscard, opponent.m_deckID, opponent.m_deckOrder);
         RpcPlayerIsReady();
     }
 
     [ClientRpc]
-    public void RpcSetOppPlayerReferences(PlayerManagerScript opponent, Deck opponentDeck, DiscardPile opponentDiscard, int i_deckID)
+    public void RpcSetOppPlayerReferences(PlayerManagerScript opponent, Deck opponentDeck, DiscardPile opponentDiscard, int i_deckID, int[] deckOrder)
     {
         if (opponent == null)
             return;
@@ -559,7 +572,8 @@ public class PlayerManagerScript : NetworkBehaviour
         m_oppPlayer.m_myArea = m_oppArea;
         m_oppPlayer.m_oppArea = m_myArea;
         m_oppPlayer.m_deckID = i_deckID;
-        m_oppPlayer.m_myDeck.SetDeckList(m_characters[i_deckID].m_deckList);
+        m_oppPlayer.m_deckOrder = deckOrder ?? Array.Empty<int>();
+        m_oppPlayer.m_myDeck.SetDeckOrder(m_oppPlayer.m_deckOrder);
         m_oppPlayer.m_oppHand = m_myHand;
         m_oppPlayer.m_myInfo = opponentInfo;
         m_oppPlayer.m_myInfo.UpdateCharacterStats(m_characters[i_deckID]);
@@ -634,6 +648,26 @@ public class PlayerManagerScript : NetworkBehaviour
     public void ShuffleDiscardIntoDeck()
     {
         //To do place discard into deck and shuffle
+    }
+
+    private static int[] BuildShuffledOrder(List<CardInfo> list)
+    {
+        if (list == null || list.Count == 0)
+            return Array.Empty<int>();
+
+        int[] order = new int[list.Count];
+        for (int i = 0; i < list.Count; i++)
+            order[i] = list[i] != null ? (int)list[i].id : 0;
+
+        for (int n = order.Length; n > 1; n--)
+        {
+            int k = UnityEngine.Random.Range(0, n);
+            int value = order[k];
+            order[k] = order[n - 1];
+            order[n - 1] = value;
+        }
+
+        return order;
     }
 
     public  void AddDaze(int i_value)
