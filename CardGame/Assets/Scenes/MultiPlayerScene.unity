@@ -1596,8 +1596,6 @@ MonoBehaviour:
   playerSpawnMethod: 0
   spawnPrefabs:
   - {fileID: 8046487223384618135, guid: d018920ad93bfb04ca7da5e3656514ca, type: 3}
-  - {fileID: 1040442003769043041, guid: 3ca6dc519403ac44bb8154d927d9cc35, type: 3}
-  - {fileID: 7488728398057119800, guid: 6a04070309f4bc842a51a12bd834abcd, type: 3}
   - {fileID: 8866969935482603010, guid: a440685b72dad984f8e2e43e41727d4a, type: 3}
   - {fileID: 2023071621648278134, guid: f844460c624b0294e9f37637f53bbb16, type: 3}
   exceptionsDisconnect: 1
@@ -1945,16 +1943,6 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
       objectReference: {fileID: 1757271389}
-    - target: {fileID: 4938550048530549996, guid: 3ca6dc519403ac44bb8154d927d9cc35,
-        type: 3}
-      propertyPath: sceneId
-      value: 734078949
-      objectReference: {fileID: 0}
-    - target: {fileID: 4938550048530549996, guid: 3ca6dc519403ac44bb8154d927d9cc35,
-        type: 3}
-      propertyPath: m_AssetId
-      value: 3ca6dc519403ac44bb8154d927d9cc35
-      objectReference: {fileID: 0}
     - target: {fileID: 7983596381778241391, guid: 3ca6dc519403ac44bb8154d927d9cc35,
         type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
@@ -1985,16 +1973,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 3299037800840678092, guid: 6a04070309f4bc842a51a12bd834abcd,
-        type: 3}
-      propertyPath: sceneId
-      value: 1379972527
-      objectReference: {fileID: 0}
-    - target: {fileID: 3299037800840678092, guid: 6a04070309f4bc842a51a12bd834abcd,
-        type: 3}
-      propertyPath: m_AssetId
-      value: 6a04070309f4bc842a51a12bd834abcd
-      objectReference: {fileID: 0}
     - target: {fileID: 7488728398057119800, guid: 6a04070309f4bc842a51a12bd834abcd,
         type: 3}
       propertyPath: m_Name

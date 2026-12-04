@@ -51,9 +51,115 @@ public class PlayerManagerScript : NetworkBehaviour
 
     public override void OnStopServer()
     {
+        PlayerManagerScript remaining = null;
         if (GameStateManager.m_instance != null)
+        {
             GameStateManager.m_instance.UnregisterPlayer(this);
+            remaining = GameStateManager.m_instance.FindOpponent(this);
+        }
+
+        if (remaining != null && remaining.connectionToClient != null && remaining.connectionToClient.isReady)
+            remaining.ResetForNewOpponent();
+
         base.OnStopServer();
+    }
+
+    [Server]
+    public void ResetForNewOpponent()
+    {
+        m_hasReadied = false;
+        m_canDraw = false;
+        m_canPlay = false;
+        m_canDiscard = false;
+        m_isDazed = false;
+        m_drawnThisRound = 0;
+        m_spentStar = false;
+        m_currDaze = 0;
+        m_currStar = 0;
+        m_oppPlayer = null;
+        m_oppDeck = null;
+        m_oppDiscard = null;
+
+        DestroySpawnedCards(connectionToClient);
+
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.ResetMatch();
+
+        RpcResetForNewOpponent();
+    }
+
+    [ClientRpc]
+    public void RpcResetForNewOpponent()
+    {
+        m_hasReadied = false;
+        m_canDraw = false;
+        m_canPlay = false;
+        m_canDiscard = false;
+        m_isDazed = false;
+        m_drawnThisRound = 0;
+        m_spentStar = false;
+        m_currDaze = 0;
+        m_currStar = 0;
+        m_oppPlayer = null;
+        m_oppDeck = null;
+        m_oppDiscard = null;
+
+        if (m_myDeck != null && m_characters != null && m_deckID >= 0 && m_deckID < m_characters.Count)
+        {
+            m_myDeck.SetDeckList(m_characters[m_deckID].m_deckList);
+            m_myDeck.Shuffle();
+            m_myDeck.SetOutline(false);
+        }
+
+        if (m_myDiscard != null)
+        {
+            m_myDiscard.ClearPile();
+            m_myDiscard.SetOutline(false);
+        }
+
+        if (m_characters != null && m_deckID >= 0 && m_deckID < m_characters.Count)
+        {
+            UpdateCharStats();
+            if (m_myInfo != null)
+            {
+                m_myInfo.ResetMatchView();
+                m_myInfo.UpdateCharacterStats(m_characters[m_deckID]);
+            }
+        }
+
+        if (HudManager.Instance != null)
+        {
+            if (HudManager.Instance.OpponentInfo != null)
+                HudManager.Instance.OpponentInfo.ResetMatchView();
+
+            if (HudManager.Instance.HighlightedCard != null)
+                HudManager.Instance.HighlightedCard.gameObject.SetActive(false);
+
+            if (HudManager.Instance.Controls != null)
+                HudManager.Instance.Controls.ShowWaitingForOpponent();
+        }
+
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.ResetMatch();
+
+        MouseControls.ResetReadyCount();
+    }
+
+    [Server]
+    private static void DestroySpawnedCards(NetworkConnectionToClient owner)
+    {
+        List<NetworkIdentity> cards = new List<NetworkIdentity>();
+        foreach (NetworkIdentity identity in NetworkServer.spawned.Values)
+        {
+            if (identity != null && identity.connectionToClient == owner && identity.GetComponent<CardInstance>() != null)
+                cards.Add(identity);
+        }
+
+        foreach (NetworkIdentity identity in cards)
+        {
+            if (identity != null)
+                NetworkServer.Destroy(identity.gameObject);
+        }
     }
 
     public override void OnStartClient()
@@ -64,8 +170,11 @@ public class PlayerManagerScript : NetworkBehaviour
 
         if (isOwned)
         {
-            if (GameStateManager.m_instance != null)
+            if (HudManager.Instance != null)
+                HudManager.Instance.PrepareForNewMatch(true);
+            else if (GameStateManager.m_instance != null)
                 GameStateManager.m_instance.ResetMatch();
+
             MouseControls.ResetReadyCount();
 
             CharSelect charSelect = HudManager.Instance != null ? HudManager.Instance.CharacterSelect : null;
@@ -89,12 +198,8 @@ public class PlayerManagerScript : NetworkBehaviour
             GameStateManager.m_instance.UnregisterPlayer(this);
 
         base.OnStopClient();
-        if (isOwned)
-        {
-            MouseControls.ResetReadyCount();
-            if (HudManager.Instance != null)
-                HudManager.Instance.SetCharacterSelectVisible(true);
-        }
+        if (isOwned && HudManager.Instance != null)
+            HudManager.Instance.PrepareForNewMatch(false);
     }
 
     [Command]
@@ -243,13 +348,38 @@ public class PlayerManagerScript : NetworkBehaviour
         m_oppArea = BoardManager.Instance.OppArea;
         m_myInfo = HudManager.Instance != null ? HudManager.Instance.PlayerInfo : null;
         RpcSetMyPlayerReferences(m_myDeck.gameObject, m_myDiscard.gameObject, m_deckID);
+        PublishExistingOpponent();
+    }
+
+    private void PublishExistingOpponent()
+    {
+        if (GameStateManager.m_instance == null)
+            return;
+
+        PlayerManagerScript opponent = GameStateManager.m_instance.FindOpponent(this);
+        if (opponent == null || opponent.m_myDeck == null || opponent.m_myDiscard == null)
+            return;
+
+        opponent.RpcPresentToOpponents(opponent.m_myDeck.gameObject, opponent.m_myDiscard.gameObject, opponent.m_deckID);
+    }
+
+    [ClientRpc]
+    public void RpcPresentToOpponents(GameObject deck, GameObject discard, int deckId)
+    {
+        if (isOwned)
+            return;
+
+        ShowAsOpponent(deck, discard, deckId);
     }
 
     [ClientRpc]
     public void RpcSetMyPlayerReferences(GameObject myDeck, GameObject myDiscard, int i_deckID)
     {
         if (!isOwned)
+        {
+            ShowAsOpponent(myDeck, myDiscard, i_deckID);
             return;
+        }
 
         if (myDeck == null || myDiscard == null)
         {
@@ -292,15 +422,43 @@ public class PlayerManagerScript : NetworkBehaviour
         myDiscard.name = "MyDiscard";
         m_myInfo.UpdateCharacterStats(m_characters[i_deckID]);
         UpdateCharStats();
-        m_myDeck.transform.SetParent(BoardManager.Instance.DeckParent, false);
-        m_myDiscard.transform.SetParent(BoardManager.Instance.DeckParent, false);
-        m_myDeck.transform.localPosition = BoardManager.Instance.LocalDeckPosition;
-        m_myDiscard.transform.localPosition = BoardManager.Instance.LocalDiscardPosition;
-        m_myDeck.transform.localScale = Vector3.one;
-        m_myDiscard.transform.localScale = Vector3.one;
+        PlaceDeckAndDiscard(myDeck, myDiscard, BoardManager.Instance.LocalDeckPosition, BoardManager.Instance.LocalDiscardPosition);
         gameObject.name = "MyPlayer";
         mouseControls.SetPlayer(this);
         HudManager.Instance.SetCharacterSelectVisible(false);
+    }
+
+    private void ShowAsOpponent(GameObject deck, GameObject discard, int deckId)
+    {
+        Vector3 deckPosition = BoardManager.Instance != null ? BoardManager.Instance.OpponentDeckPosition : Vector3.zero;
+        Vector3 discardPosition = BoardManager.Instance != null ? BoardManager.Instance.OpponentDiscardPosition : Vector3.zero;
+        PlaceDeckAndDiscard(deck, discard, deckPosition, discardPosition);
+
+        if (HudManager.Instance != null && HudManager.Instance.OpponentInfo != null && m_characters != null && deckId >= 0 && deckId < m_characters.Count)
+            HudManager.Instance.OpponentInfo.UpdateCharacterStats(m_characters[deckId]);
+    }
+
+    private void PlaceDeckAndDiscard(GameObject deck, GameObject discard, Vector3 deckPosition, Vector3 discardPosition)
+    {
+        if (deck == null || discard == null || BoardManager.Instance == null || BoardManager.Instance.DeckParent == null)
+            return;
+
+        Deck deckComponent = deck.GetComponent<Deck>();
+        DiscardPile discardComponent = discard.GetComponent<DiscardPile>();
+        if (deckComponent != null)
+            m_myDeck = deckComponent;
+        if (discardComponent != null)
+            m_myDiscard = discardComponent;
+
+        deck.transform.SetParent(BoardManager.Instance.DeckParent, false);
+        discard.transform.SetParent(BoardManager.Instance.DeckParent, false);
+        deck.transform.localPosition = deckPosition;
+        discard.transform.localPosition = discardPosition;
+        deck.transform.localScale = Vector3.one;
+        discard.transform.localScale = Vector3.one;
+
+        if (!isOwned && deckComponent != null)
+            deckComponent.SetOutline(false);
     }
 
     [Command]

@@ -65,7 +65,11 @@ public class MouseControls : MonoBehaviour
 
         int count = m_player.GetHandCardCount();
 
-        if (CountPlayers() == 2 && !button.interactable)
+        if (CountPlayers() < 2)
+        {
+            ShowWaitingForOpponent();
+        }
+        else if (!button.interactable && GameStateManager.m_instance != null && GameStateManager.m_instance.IsGameOver())
         {
             button.interactable = true;
             button.GetComponentInChildren<Text>().text = "Ready Up";
@@ -185,6 +189,30 @@ public class MouseControls : MonoBehaviour
     public void SetPlayer(PlayerManagerScript i_player)
     {
         m_player = i_player;
+    }
+
+    public void ResetForNewMatch()
+    {
+        m_player = null;
+        playersReady = 0;
+
+        if (button == null)
+            return;
+
+        ShowWaitingForOpponent();
+    }
+
+    public void ShowWaitingForOpponent()
+    {
+        if (button == null)
+            return;
+
+        Text label = button.GetComponentInChildren<Text>();
+        if (label != null)
+            label.text = "Waiting For Opponent...";
+
+        button.interactable = false;
+        button.gameObject.SetActive(true);
     }
 
     public void HideActionButton()

@@ -33,6 +33,32 @@ public class HudManager : MonoBehaviour
     public CharSelect CharacterSelect => m_characterSelect;
     public MouseControls Controls => m_controls;
 
+    public void PrepareForNewMatch(bool clearSpawnedPieces)
+    {
+        if (clearSpawnedPieces && BoardManager.Instance != null)
+            BoardManager.Instance.ClearSpawnedPieces();
+
+        if (m_playerInfo != null)
+            m_playerInfo.ResetMatchView();
+
+        if (m_opponentInfo != null)
+            m_opponentInfo.ResetMatchView();
+
+        if (m_highlightedCard != null)
+            m_highlightedCard.gameObject.SetActive(false);
+
+        SetCharacterSelectVisible(true);
+
+        if (m_controls != null)
+            m_controls.ResetForNewMatch();
+
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.ResetMatch();
+
+        if (BoardManager.Instance != null)
+            BoardManager.Instance.HideBoard();
+    }
+
     public void SetCharacterSelectVisible(bool visible)
     {
         if (m_characterSelect == null)

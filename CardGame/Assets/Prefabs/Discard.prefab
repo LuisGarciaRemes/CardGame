@@ -241,7 +241,7 @@ GameObject:
   - component: {fileID: 2023071621648278132}
   - component: {fileID: 8720103143480579222}
   m_Layer: 5
-  m_Name: OppDiscard
+  m_Name: Discard
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

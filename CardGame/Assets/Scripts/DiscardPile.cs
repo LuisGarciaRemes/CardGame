@@ -91,6 +91,20 @@ public class DiscardPile : NetworkBehaviour
         DisplayCard();
     }
 
+    public void ClearPile()
+    {
+        if (PileList != null)
+            PileList.Clear();
+
+        DisplayIndex = 0;
+
+        if (Amount != null)
+            Amount.text = "0";
+
+        if (TopCard != null)
+            TopCard.gameObject.SetActive(false);
+    }
+
     public void SetOutline(bool i_val)
     {
         if (i_val)

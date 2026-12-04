@@ -312,7 +312,7 @@ GameObject:
   - component: {fileID: 8866969935482603012}
   - component: {fileID: 3886769424628027777}
   m_Layer: 5
-  m_Name: OppDeck
+  m_Name: Deck
   m_TagString: Deck
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

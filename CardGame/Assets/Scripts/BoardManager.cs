@@ -24,6 +24,7 @@ public class BoardManager : MonoBehaviour
         }
 
         Instance = this;
+        HideBoard();
     }
 
     private void OnDestroy()
@@ -42,6 +43,38 @@ public class BoardManager : MonoBehaviour
     public Vector3 LocalDiscardPosition => m_localDiscardPosition;
     public Vector3 OpponentDeckPosition => m_opponentDeckPosition;
     public Vector3 OpponentDiscardPosition => m_opponentDiscardPosition;
+
+    public void HideBoard()
+    {
+        if (m_deckParent != null)
+            m_deckParent.gameObject.SetActive(false);
+
+        if (m_cardParent != null)
+            m_cardParent.gameObject.SetActive(false);
+    }
+
+    public void ClearSpawnedPieces()
+    {
+        ClearSpawned(m_deckParent);
+        ClearSpawned(m_cardParent);
+        ClearSpawned(m_myHand != null ? m_myHand.transform : null);
+        ClearSpawned(m_oppHand != null ? m_oppHand.transform : null);
+        ClearSpawned(m_myArea != null ? m_myArea.transform : null);
+        ClearSpawned(m_oppArea != null ? m_oppArea.transform : null);
+    }
+
+    private static void ClearSpawned(Transform parent)
+    {
+        if (parent == null)
+            return;
+
+        for (int i = parent.childCount - 1; i >= 0; i--)
+        {
+            Transform child = parent.GetChild(i);
+            if (child.GetComponent<Deck>() != null || child.GetComponent<DiscardPile>() != null || child.GetComponent<CardInstance>() != null)
+                Destroy(child.gameObject);
+        }
+    }
 
     public static T Activate<T>(T component) where T : Component
     {

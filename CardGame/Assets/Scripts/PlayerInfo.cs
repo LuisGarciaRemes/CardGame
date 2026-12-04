@@ -106,8 +106,11 @@ public class PlayerInfo : MonoBehaviour
 
     public void UpdateCharacterStats(CharacterStats i_stats)
     {
+        gameObject.SetActive(true);
         m_char.sprite = i_stats.m_pic;
+        UpdateDazeCurr(0);
         UpdateDazeMax(i_stats.m_dazeVal);
+        UpdateStarCurr(0);
         UpdateStarMax(i_stats.m_starVal);
         UpdateHealth(i_stats.m_health[0]);
         UpdateName(i_stats.m_name);
@@ -292,6 +295,46 @@ public class PlayerInfo : MonoBehaviour
     public void SetUnselected()
     {
         m_turnMarker.color = m_unselected;
+    }
+
+    public void ResetMatchView()
+    {
+        if (m_gloveRect != null)
+            RestoreCombatPose();
+
+        m_shouldFlash = false;
+        m_shouldGainHealth = false;
+        m_shouldEnlargeStar = false;
+        m_shouldShrinkStar = false;
+        m_FlashTimer = 0.0f;
+        m_blinkTimer = 0.0f;
+        m_pendingHealth = 0;
+
+        if (m_char != null)
+        {
+            m_char.color = Color.white;
+            m_char.sprite = null;
+        }
+
+        if (m_name != null)
+            m_name.text = string.Empty;
+        if (m_health != null)
+            m_health.text = string.Empty;
+        UpdateStarCurr(0);
+        UpdateStarMax(0);
+        UpdateDazeCurr(0);
+        UpdateDazeMax(0);
+
+        SetUnselected();
+        SetYellowStar();
+        SetDazeStars(false);
+        gameObject.SetActive(false);
+
+        if (m_chocoBar != null)
+            m_chocoBar.SetActive(false);
+
+        if (m_starMarker != null)
+            m_starMarker.transform.localScale = Vector3.one;
     }
 
     public void SetStars(bool i_val)
