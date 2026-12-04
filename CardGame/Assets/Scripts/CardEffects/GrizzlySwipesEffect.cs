@@ -15,5 +15,6 @@ public class GrizzlySwipesEffect : CardEffect
     public override void NoResponse(CardInstance card)
     {
         Debug.Log("Grizzly Swipes no response");
+        base.NoResponse(card);
     }
 }

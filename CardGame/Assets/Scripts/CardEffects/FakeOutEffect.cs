@@ -21,9 +21,6 @@ public class FakeOutEffect : CardEffect
         if (card.StarWasSpent)
             Debug.Log("Powered up version of fake out");
 
-        if (card.IsOwner)
-            Opponent(card).AddStar(-1);
-        else
-            card.Player.AddStar(-1);
+        base.NoResponse(card);
     }
 }

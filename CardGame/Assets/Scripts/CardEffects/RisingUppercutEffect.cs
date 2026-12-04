@@ -19,9 +19,6 @@ public class RisingUppercutEffect : CardEffect
         if (card.StarWasSpent)
             Debug.Log("Rising Uppercut powered up");
 
-        if (card.IsOwner)
-            card.Player.AddStar(1);
-        else
-            Opponent(card).AddStar(1);
+        base.NoResponse(card);
     }
 }

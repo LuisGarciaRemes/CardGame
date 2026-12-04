@@ -28,6 +28,7 @@ public enum CardSymbol
 
 public enum CardId
 {
+    None,
     BearHug,
     BellyBump,
     BlockHigh,

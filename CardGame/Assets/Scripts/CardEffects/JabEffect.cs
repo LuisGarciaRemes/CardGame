@@ -15,5 +15,6 @@ public class JabEffect : CardEffect
     public override void NoResponse(CardInstance card)
     {
         Debug.Log("Jab no response");
+        base.NoResponse(card);
     }
 }

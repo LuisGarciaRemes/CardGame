@@ -4,7 +4,6 @@ public class PsychUpEffect : CardEffect
 {
     public override void OnPlay(CardInstance card)
     {
-        GameStateManager.m_instance.SetRedStarPlayed(true);
         Debug.Log("Psych Up Played");
     }
 
@@ -25,6 +24,6 @@ public class PsychUpEffect : CardEffect
         else
             Opponent(card).ResetDaze();
 
-        GameStateManager.m_instance.SetRedStarPlayed(false);
+        base.NoResponse(card);
     }
 }

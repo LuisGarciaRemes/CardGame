@@ -6,13 +6,13 @@ public class PlayerHandManager : MonoBehaviour
 {   
     [SerializeField] GameObject m_myHand;
 
-    public void SetPlayableCards(PlayerManagerScript i_player)
+    public void SetPlayableCards(PlayerManagerScript player)
     {
-        if (m_myHand == null || i_player == null || i_player.IsDazed() || GameStateManager.m_instance == null)
+        if (m_myHand == null || player == null || player.IsDazed() || GameStateManager.m_instance == null)
             return;
 
         CardInstance lastPlayedCard = GameStateManager.m_instance.GetLastPlayedCard();
-        bool isAttacking = GameStateManager.m_instance.GetAttackingPlayer() == i_player || lastPlayedCard == null;
+        bool isAttacking = GameStateManager.m_instance.GetAttackingPlayer() == player || lastPlayedCard == null;
 
         foreach (CardInstance card in m_myHand.GetComponentsInChildren<CardInstance>())
         {
@@ -21,18 +21,18 @@ public class PlayerHandManager : MonoBehaviour
 
             if (isAttacking)
             {
-                if (card.GetColor() == CardColor.Blue || card.GetColor() == CardColor.Yellow)
+                if (card.Color == CardColor.Blue || card.Color == CardColor.Yellow)
                 {
                     card.SetCanPlay(true);
                     card.transform.GetComponent<CardUI>().SetOutlineColor(true);
                 }
             }
-            else if (lastPlayedCard.GetColor() == CardColor.Blue && card.GetColor() == CardColor.Red)
+            else if (lastPlayedCard.Color == CardColor.Blue && card.Color == CardColor.Red)
             {
                 CardResponseKind kind = card.GetResponseKind();
-                if (kind == CardResponseKind.Counter || lastPlayedCard.GetSide() == card.GetSide() || lastPlayedCard.GetHeight() == card.GetHeight() || (lastPlayedCard.GetSide() == CardSide.Straight && (card.GetSide() == CardSide.Left || card.GetSide() == CardSide.Right)))
+                if (kind == CardResponseKind.Counter || lastPlayedCard.Side == card.Side || lastPlayedCard.Height == card.Height || (lastPlayedCard.Side == CardSide.Straight && (card.Side == CardSide.Left || card.Side == CardSide.Right)))
                 {
-                    if ((lastPlayedCard.IsUnblockable() && kind == CardResponseKind.Block) || (lastPlayedCard.IsUndodgeable() && kind == CardResponseKind.Dodge) || (lastPlayedCard.IsUncounterable() && kind == CardResponseKind.Counter))
+                    if ((lastPlayedCard.CantBeBlocked && kind == CardResponseKind.Block) || (lastPlayedCard.CantBeDodged && kind == CardResponseKind.Dodge) || (lastPlayedCard.CantBeCountered && kind == CardResponseKind.Counter))
                     {
 
                     }
@@ -43,9 +43,9 @@ public class PlayerHandManager : MonoBehaviour
                     }
                 }
             }
-            else if (lastPlayedCard.GetColor() == CardColor.Yellow && card.GetColor() == CardColor.Blue)
+            else if (lastPlayedCard.Color == CardColor.Yellow && card.Color == CardColor.Blue)
             {
-                if (lastPlayedCard.GetSide() == card.GetSide() || lastPlayedCard.GetHeight() == card.GetHeight() || (lastPlayedCard.GetSide() == CardSide.Straight && (card.GetSide() == CardSide.Left || card.GetSide() == CardSide.Right)))
+                if (lastPlayedCard.Side == card.Side || lastPlayedCard.Height == card.Height || (lastPlayedCard.Side == CardSide.Straight && (card.Side == CardSide.Left || card.Side == CardSide.Right)))
                 {
                     card.SetCanPlay(true);
                     card.transform.GetComponent<CardUI>().SetOutlineColor(true);

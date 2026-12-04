@@ -18,7 +18,7 @@ MonoBehaviour:
   cardType: 0
   star: 1
   symbol: 7
-  id: 19
+  id: 20
   effect: {fileID: 11400000, guid: a11ec700000000000000000000000009, type: 2}
   cardDamage: 1
   m_cantBeDodged: 0

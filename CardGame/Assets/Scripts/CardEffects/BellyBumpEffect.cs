@@ -19,9 +19,6 @@ public class BellyBumpEffect : CardEffect
         if (card.StarWasSpent)
             Debug.Log("Powered up version of belly bump");
 
-        if (card.IsOwner)
-            card.Player.AddStar(1);
-        else
-            Opponent(card).AddStar(1);
+        base.NoResponse(card);
     }
 }

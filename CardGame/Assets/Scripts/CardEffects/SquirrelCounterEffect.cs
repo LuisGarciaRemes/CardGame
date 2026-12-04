@@ -12,15 +12,11 @@ public class SquirrelCounterEffect : CardEffect
             Debug.Log("Squirrel Counter powered up");
 
         if (card.IsOwner)
-        {
             Opponent(card).TakeDamage(card.Damage);
-            Opponent(card).AddStar(-1);
-        }
         else
-        {
             card.Player.TakeDamage(card.Damage);
-            card.Player.AddStar(-1);
-        }
+
+        base.NoResponse(card);
     }
 
     public override void WithResponse(CardInstance card)

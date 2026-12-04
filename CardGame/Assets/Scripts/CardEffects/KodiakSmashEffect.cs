@@ -14,21 +14,17 @@ public class KodiakSmashEffect : CardEffect
 
     public override void NoResponse(CardInstance card)
     {
-        if (card.StarWasSpent)
-        {
-            if (card.IsOwner)
-                Opponent(card).AddStar(-1);
-            else
-                card.Player.AddStar(-1);
-
-            Debug.Log("Kodiak Smash powered up");
-        }
-
         Debug.Log("Kodiak Smash no response");
+        base.NoResponse(card);
+
+        if (!card.StarWasSpent)
+            return;
+
+        Debug.Log("Kodiak Smash powered up");
 
         if (card.IsOwner)
-            card.Player.AddStar(1);
+            Opponent(card).AddStar(-1);
         else
-            Opponent(card).AddStar(1);
+            card.Player.AddStar(-1);
     }
 }

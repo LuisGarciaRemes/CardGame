@@ -13,7 +13,7 @@ public class GameStateManager : MonoBehaviour
     private RoundPhase m_currPhase = RoundPhase.RoundStart;
     private bool m_hasChosenFirstAttacker = false;
     [SerializeField] private MouseControls m_controls;
-    private bool m_redStarPlayed = false;
+    private PlayerManagerScript m_nextStrikeStar;
     private readonly HashSet<PlayerManagerScript> m_players = new HashSet<PlayerManagerScript>();
 
     private void Awake()
@@ -102,14 +102,18 @@ public class GameStateManager : MonoBehaviour
         m_defendingPlayer = temp;
     }
 
-    public bool WasRedStarPlayed()
+    public void GrantStarOnNextStrike(PlayerManagerScript player)
     {
-        return m_redStarPlayed;
+        m_nextStrikeStar = player;
     }
 
-    public void SetRedStarPlayed(bool i_val)
+    public bool TryConsumeNextStrikeStar(PlayerManagerScript player)
     {
-        m_redStarPlayed = i_val;
+        if (m_nextStrikeStar == null || player == null || m_nextStrikeStar != player)
+            return false;
+
+        m_nextStrikeStar = null;
+        return true;
     }
 
     public void ResetMatch()
@@ -120,7 +124,7 @@ public class GameStateManager : MonoBehaviour
         m_attackingPlayer = null;
         m_defendingPlayer = null;
         m_lastPlayedCard = null;
-        m_redStarPlayed = false;
+        m_nextStrikeStar = null;
     }
 
     public void RegisterPlayer(PlayerManagerScript player)

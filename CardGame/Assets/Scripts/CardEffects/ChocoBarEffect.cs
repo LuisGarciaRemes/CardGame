@@ -5,7 +5,6 @@ public class ChocoBarEffect : CardEffect
     public override void OnPlay(CardInstance card)
     {
         Debug.Log("Choco Bar Played");
-        GameStateManager.m_instance.SetRedStarPlayed(true);
     }
 
     public override void WithResponse(CardInstance card)
@@ -25,7 +24,7 @@ public class ChocoBarEffect : CardEffect
         else
             Opponent(card).GainHealth(val);
 
-        GameStateManager.m_instance.SetRedStarPlayed(false);
         Debug.Log("Choco Bar no response");
+        base.NoResponse(card);
     }
 }

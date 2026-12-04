@@ -7,7 +7,6 @@ public class TauntEffect : CardEffect
         if (card.StarWasSpent)
             Debug.Log("Taunt powered up");
 
-        GameStateManager.m_instance.SetRedStarPlayed(true);
         Debug.Log("Taunt Played");
     }
 
@@ -18,7 +17,7 @@ public class TauntEffect : CardEffect
 
     public override void NoResponse(CardInstance card)
     {
-        GameStateManager.m_instance.SetRedStarPlayed(false);
         Debug.Log("Taunt no response");
+        base.NoResponse(card);
     }
 }

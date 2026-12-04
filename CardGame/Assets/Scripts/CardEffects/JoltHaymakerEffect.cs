@@ -7,7 +7,7 @@ public class JoltHaymakerEffect : CardEffect
         if (card.StarWasSpent)
         {
             Debug.Log("Powered up version of jolt haymaker");
-            card.SetUnblockable(true);
+            card.SetUnblockableOverride();
         }
 
         Debug.Log("Jolt Haymaker Played");
@@ -21,10 +21,6 @@ public class JoltHaymakerEffect : CardEffect
     public override void NoResponse(CardInstance card)
     {
         Debug.Log("Jolt Haymaker no response");
-
-        if (card.IsOwner)
-            Opponent(card).AddStar(-1);
-        else
-            card.Player.AddStar(-1);
+        base.NoResponse(card);
     }
 }

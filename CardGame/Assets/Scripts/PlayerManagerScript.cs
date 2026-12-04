@@ -238,7 +238,7 @@ public class PlayerManagerScript : NetworkBehaviour
             }
         }
 
-        if (info != m_highlightedCard.card)
+        if (info.id != m_highlightedCard.CardId)
         {
             m_highlightedCard.LoadCard(info);
             m_highlightedCard.SetOutlineColor(i_bool);
@@ -515,7 +515,7 @@ public class PlayerManagerScript : NetworkBehaviour
     }
 
     [ClientRpc]
-    public void RpcSetOppPlayerReferences(PlayerManagerScript opponent, Deck opponentDeck, DiscardPile opponentDiscard, int i_deckID, int[] deckOrder)
+    public void RpcSetOppPlayerReferences(PlayerManagerScript opponent, Deck opponentDeck, DiscardPile opponentDiscard, int deckID, int[] deckOrder)
     {
         if (opponent == null)
             return;
@@ -532,7 +532,7 @@ public class PlayerManagerScript : NetworkBehaviour
             return;
         }
 
-        if (m_characters == null || i_deckID < 0 || i_deckID >= m_characters.Count)
+        if (m_characters == null || deckID < 0 || deckID >= m_characters.Count)
         {
             Debug.LogError("Opponent deck id is invalid.");
             return;
@@ -571,12 +571,12 @@ public class PlayerManagerScript : NetworkBehaviour
         m_oppPlayer.m_myHand = m_oppHand;
         m_oppPlayer.m_myArea = m_oppArea;
         m_oppPlayer.m_oppArea = m_myArea;
-        m_oppPlayer.m_deckID = i_deckID;
+        m_oppPlayer.m_deckID = deckID;
         m_oppPlayer.m_deckOrder = deckOrder ?? Array.Empty<int>();
         m_oppPlayer.m_myDeck.SetDeckOrder(m_oppPlayer.m_deckOrder);
         m_oppPlayer.m_oppHand = m_myHand;
         m_oppPlayer.m_myInfo = opponentInfo;
-        m_oppPlayer.m_myInfo.UpdateCharacterStats(m_characters[i_deckID]);
+        m_oppPlayer.m_myInfo.UpdateCharacterStats(m_characters[deckID]);
         m_oppPlayer.UpdateCharStats();
 
         if (GameStateManager.m_instance != null)
@@ -609,11 +609,11 @@ public class PlayerManagerScript : NetworkBehaviour
         m_maxStar = m_characters[m_deckID].m_starVal;
     }
 
-    public void TakeDamage(int i_value)
+    public void TakeDamage(int amount)
     {
-        m_health[m_currHealthIndex] -= i_value;
+        m_health[m_currHealthIndex] -= amount;
 
-        if (i_value > 0.0f)
+        if (amount > 0.0f)
         {
             m_myInfo.PlayUnblockedPunchAnimation(m_health[m_currHealthIndex]);
         }
@@ -634,12 +634,12 @@ public class PlayerManagerScript : NetworkBehaviour
         m_myInfo.PlayDodgeAnimation();
     }
 
-    public void GainHealth(int i_value)
+    public void GainHealth(int amount)
     {
-        m_health[m_currHealthIndex] += i_value;
+        m_health[m_currHealthIndex] += amount;
         m_health[m_currHealthIndex] = Math.Min(m_health[m_currHealthIndex],m_characters[m_deckID].m_health[m_currHealthIndex]);
 
-        if (i_value > 0.0f)
+        if (amount > 0.0f)
         {
             m_myInfo.PlayHealthGainAnimation(m_health[m_currHealthIndex]);
         }
@@ -670,9 +670,9 @@ public class PlayerManagerScript : NetworkBehaviour
         return order;
     }
 
-    public  void AddDaze(int i_value)
+    public  void AddDaze(int amount)
     {
-        m_currDaze += i_value;
+        m_currDaze += amount;
 
         if(m_currDaze >= m_maxDaze)
         {
@@ -684,9 +684,9 @@ public class PlayerManagerScript : NetworkBehaviour
         m_myInfo.UpdateDazeCurr(m_currDaze);
     }
 
-    public void RemoveDaze(int i_value)
+    public void RemoveDaze(int amount)
     {
-        m_currDaze -= i_value;
+        m_currDaze -= amount;
 
         m_currDaze = Math.Max(m_currDaze,0);
 
@@ -751,9 +751,9 @@ public class PlayerManagerScript : NetworkBehaviour
     }
 
 
-    public void SetCanPlayCards(bool i_bool)
+    public void SetCanPlayCards(bool canPlay)
     {
-        m_canPlay = i_bool;
+        m_canPlay = canPlay;
         m_myInfo.SetYellowStar();
     }
 
@@ -782,22 +782,22 @@ public class PlayerManagerScript : NetworkBehaviour
         return m_drawnThisRound;
     }
 
-    public void SetCardsDrawn(int i_val)
+    public void SetCardsDrawn(int cardsDrawn)
     {
-        m_drawnThisRound = i_val;
+        m_drawnThisRound = cardsDrawn;
     }
 
-    public void SetCanDraw(bool i_bool)
+    public void SetCanDraw(bool canDraw)
     {
-        m_canDraw = i_bool;
+        m_canDraw = canDraw;
         if (m_myDeck != null)
-            m_myDeck.SetOutline(i_bool);
+            m_myDeck.SetOutline(canDraw);
     }
 
-    public void SetCanDiscard(bool i_bool)
+    public void SetCanDiscard(bool canDiscard)
     {
-        m_canDiscard = i_bool;
-        m_myDiscard.SetOutline(i_bool);
+        m_canDiscard = canDiscard;
+        m_myDiscard.SetOutline(canDiscard);
     }
 
     public Deck GetMyDeck()
@@ -920,10 +920,10 @@ public class PlayerManagerScript : NetworkBehaviour
         return m_spentStar;
     }
 
-    public void SetStarSpent(bool i_val)
+    public void SetStarSpent(bool starSpent)
     {
-        Debug.Log("Star spent set to: " + i_val);
-        m_spentStar = i_val;
+        Debug.Log("Star spent set to: " + starSpent);
+        m_spentStar = starSpent;
     }
 
     public bool SpendStar()
@@ -985,23 +985,23 @@ public class PlayerManagerScript : NetworkBehaviour
         m_myInfo.UpdateStarCurr(m_currStar);
     }
 
-    public void AddStar(int i_val, bool animate = true)
+    public void AddStar(int amount, bool animate = true)
     {
         if (animate)
         {
-            if(i_val > 0 && m_currDaze < m_maxDaze)
+            if(amount > 0 && m_currDaze < m_maxDaze)
             {
                 MusicManager.m_instance.PlayGainStar();
                 m_myInfo.PlayEnlarge();
             }
-            else if (i_val < 0 && m_currDaze > 0)
+            else if (amount < 0 && m_currDaze > 0)
             {
                 MusicManager.m_instance.PlayLoseStar();
                 m_myInfo.PlayShrink();
             }
         }
 
-        m_currStar += i_val;
+        m_currStar += amount;
 
         if (m_currStar < 0)
         {
@@ -1020,9 +1020,9 @@ public class PlayerManagerScript : NetworkBehaviour
         return m_isDazed;
     }
 
-    public void SetIsDazed(bool i_val)
+    public void SetIsDazed(bool isDazed)
     {
-        m_isDazed = i_val;
+        m_isDazed = isDazed;
     }
 }
 

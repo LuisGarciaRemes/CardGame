@@ -13,52 +13,44 @@ public class CardUI : MonoBehaviour
     [SerializeField] TextMeshProUGUI cardNameText;
     [SerializeField] Image cardOutline;
     [SerializeField] CardSpriteCatalog m_catalog;
-    internal CardInfo card;
     [SerializeField] private Color m_unselected;
     [SerializeField] private Color m_selected;
+    private CardId m_cardId = CardId.None;
+    public CardId CardId => m_cardId;
 
-
-    private void Start()
+    private void OnEnable()
     {
-        CardInstance temp;
-
-        if (transform.TryGetComponent<CardInstance>(out temp))
-        {
-            LoadCard(temp.GetCard());
-        }
+        var cardInfo = GetComponent<CardInstance>()?.Card;
+        LoadCard(cardInfo);
     }
 
-    public void LoadCard(CardInfo i_card)
+    public void LoadCard(CardInfo cardInfo)
     {
-        if (i_card)
+        if (cardInfo != null)
         {
-            cardArt.sprite = i_card.art;
+            m_cardId = cardInfo.id;
+            cardArt.sprite = cardInfo.art;
             if (m_catalog != null)
             {
-                starValue.sprite = m_catalog.GetStar(i_card.star);
-                cardSymbol.sprite = m_catalog.GetSymbol(i_card.symbol);
+                starValue.sprite = m_catalog.GetStar(cardInfo.star);
+                cardSymbol.sprite = m_catalog.GetSymbol(cardInfo.symbol);
             }
-            cardText.text = i_card.cardText;
-            cardDamageText.text = i_card.cardDamage.ToString();
+            cardText.text = cardInfo.cardText;
+            cardDamageText.text = cardInfo.cardDamage.ToString();
 
             if(cardDamageText.text == "0")
             {
                 cardDamageText.text = "";
             }
             
-            cardTypeText.text = i_card.cardType.ToString();
-            cardNameText.text = i_card.cardName;
-            card = i_card;
-        }
-        else
-        {
-            //gameObject.SetActive(false);
+            cardTypeText.text = cardInfo.cardType.ToString();
+            cardNameText.text = cardInfo.cardName;
         }
     }
 
-    public void SetOutlineColor(bool i_val)
+    public void SetOutlineColor(bool selected)
     {
-        if (i_val)
+        if (selected)
         {
             cardOutline.color = m_selected;
         }

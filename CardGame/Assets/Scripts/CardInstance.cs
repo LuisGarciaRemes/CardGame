@@ -1,6 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using Mirror;
 
@@ -8,23 +5,38 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 {
     public enum CardState { InHand, InPlay, InDeck, InDiscard, Selected };
 
-    private CardInfo m_card = null;
-    private CardState m_currState = CardState.InDeck;
-    private CardColor m_cardColor;
-    private CardSide m_cardSide;
-    private CardType m_cardType;
-    private CardHeight m_cardHeight;
-    private int m_runtimeDamage;
-    [SerializeField] private GameObject m_cardBack;
-    private PlayerManagerScript m_player;
-    [SyncVar] private PlayerManagerScript m_owner;
     private const int MAXPLAYEDCARDS = 5;
+    [SerializeField] private GameObject m_cardBack;
+    [SyncVar] private PlayerManagerScript m_owner;
+    public PlayerManagerScript Owner => m_owner;
+    private PlayerManagerScript m_player;
+    public PlayerManagerScript Player => m_player;
+    private CardInfo m_card = null;
+    public CardInfo Card => m_card;
+    private CardColor m_cardColor;
+    public CardColor Color => m_cardColor;
+    private CardHeight m_cardHeight;
+    public CardHeight Height => m_cardHeight;
+    private CardSide m_cardSide;
+    public CardSide Side => m_cardSide;
+    private CardState m_currState = CardState.InDeck;
+    public CardState State => m_currState;
+    public StarValue StarValue => m_card.star;
+    public CardType CardType => m_card.cardType;
+    public int Damage => m_card.cardDamage * m_damageMultiplier;
+    public bool CantBeBlocked => m_card.m_cantBeBlocked || m_overrideUnblockable;
+    public bool CantBeDodged => m_card.m_cantBeDodged || m_overrideUndodgeable;
+    public bool CantBeCountered=> m_card.m_cantBeCountered || m_overrideUncounterable;
+    public bool CanSpendStar => m_card.m_canSpendStar;
+    public bool IsOwner => isOwned;
     private bool m_canPlay = false;
-    private bool m_cantBeBlocked = false;
-    private bool m_cantBeDodged = false;
-    private bool m_cantBeCountered= false;
+    public bool CanPlay => m_canPlay;
     private bool m_starSpent = false;
-    private bool m_canSpendStar = false;
+    public bool StarWasSpent => m_starSpent;
+    private int m_damageMultiplier = 1;
+    private bool m_overrideUnblockable = false;
+    private bool m_overrideUncounterable = false;
+    private bool m_overrideUndodgeable = false;
 
     private void Start()
     {
@@ -32,7 +44,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             m_player = NetworkClient.connection.identity.GetComponent<PlayerManagerScript>();
     }
 
-    public void OnClick(MouseControls.GameZone i_zone)
+    public void OnClick(MouseControls.GameZone zone)
     {
         if (m_player)
         {
@@ -65,11 +77,11 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         }
     }
 
-    public void OnRelease(MouseControls.GameZone i_zone)
+    public void OnRelease(MouseControls.GameZone zone)
     {
         if (m_player)
         {
-            if (i_zone == MouseControls.GameZone.Play && m_player.GetPlayAreaCardCount() < MAXPLAYEDCARDS && m_player.CanPlayCards())
+            if (zone == MouseControls.GameZone.Play && m_player.GetPlayAreaCardCount() < MAXPLAYEDCARDS && m_player.CanPlayCards())
             {
                 if (m_canPlay)
                 {
@@ -84,7 +96,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
                     MusicManager.m_instance.PlayClickError();
                 }
             }
-            else if (i_zone == MouseControls.GameZone.MyDiscard && m_player.CanDiscard())
+            else if (zone == MouseControls.GameZone.MyDiscard && m_player.CanDiscard())
             {
                 if (m_card != null)
                     m_player.GetDiscardPile().CmdDiscardCard(m_card.id, this.gameObject);
@@ -114,29 +126,12 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         m_card = info;
         if (info == null)
             return;
-
-        m_runtimeDamage = info.cardDamage;
-        m_cardType = info.cardType;
         CardSymbolRules.Describe(info.symbol, out m_cardColor, out m_cardHeight, out m_cardSide);
-        m_cantBeBlocked = info.m_cantBeBlocked;
-        m_cantBeDodged = info.m_cantBeDodged;
-        m_cantBeCountered = info.m_cantBeCountered;
-        m_canSpendStar = info.m_canSpendStar;
     }
 
-    public CardInfo GetCard()
+    public void SetCardState(CardState state)
     {
-        return m_card;
-    }
-
-    public CardState GetCardState()
-    {
-        return m_currState;
-    }
-
-    public void SetCardState(CardState i_state)
-    {
-        m_currState = i_state;
+        m_currState = state;
     }
 
     [Command]
@@ -154,7 +149,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
         m_starSpent = owner != null && owner.WasStarSpent();
 
-        if(m_starSpent && !m_canSpendStar && owner != null)
+        if(m_starSpent && !CanSpendStar && owner != null)
         {
             //Give star back since it didn't need to be spent
             owner.AddStar(1, false);
@@ -180,6 +175,9 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
         if (owner != null)
             owner.SetStarSpent(false);
+
+        if (GameStateManager.m_instance.GetLastPlayedCard() != this)
+            ResetOverrides();
     }
 
     private void PlayEffect(System.Action<CardEffect> play)
@@ -194,9 +192,13 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     }
 
 
-    private void SetLastPlayedCard(CardInstance i_card)
+    private void SetLastPlayedCard(CardInstance card)
     {
-        GameStateManager.m_instance.SetLastPlayedCard(i_card);
+        CardInstance previous = GameStateManager.m_instance.GetLastPlayedCard();
+        if (previous != null && previous != card)
+            previous.ResetOverrides();
+
+        GameStateManager.m_instance.SetLastPlayedCard(card);
     }
 
     public void Response()
@@ -205,7 +207,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
         CardResponseKind kind = GetResponseKind();
         CardInstance lastPlayed = GameStateManager.m_instance.GetLastPlayedCard();
-        bool answeredWithoutDodge = kind == CardResponseKind.Block || kind == CardResponseKind.Counter || (lastPlayed != null && lastPlayed.GetColor() == CardColor.Yellow);
+        bool answeredWithoutDodge = kind == CardResponseKind.Block || kind == CardResponseKind.Counter || (lastPlayed != null && lastPlayed.Color == CardColor.Yellow);
 
         PlayerManagerScript responder = isOwned ? m_player : m_player.GetOppPlayer();
         PlayerManagerScript waiting = isOwned ? m_player.GetOppPlayer() : m_player;
@@ -218,11 +220,11 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
                 responder.DodgeDamage();
         }
 
-        if (lastPlayed != null && lastPlayed.GetCard() != null && lastPlayed.GetCard().effect != null)
-            lastPlayed.GetCard().effect.WithResponse(lastPlayed);
+        if (lastPlayed != null && lastPlayed.Card != null && lastPlayed.Card.effect != null)
+            lastPlayed.Card.effect.WithResponse(lastPlayed);
 
         bool blueAnswer = m_cardColor == CardColor.Blue;
-        bool keepsPriority = lastPlayed != null && lastPlayed.GetCard() != null && lastPlayed.GetCard().effect != null && lastPlayed.GetCard().effect.KeepsPriority;
+        bool keepsPriority = lastPlayed != null && lastPlayed.Card != null && lastPlayed.Card.effect != null && lastPlayed.Card.effect.KeepsPriority;
         if (blueAnswer)
             SetLastPlayedCard(this);
         else
@@ -286,15 +288,9 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
                 m_player.GetOppPlayer().GetMyInfo().SetDazeStars(false);
             }
 
-            m_player.GetOppPlayer().TakeDamage(m_runtimeDamage);
+            m_player.GetOppPlayer().TakeDamage(Damage);
 
-            if(GameStateManager.m_instance.WasRedStarPlayed())
-            {
-                m_player.AddStar(1);
-               GameStateManager.m_instance.SetRedStarPlayed(false);
-            }
-
-            if(GameStateManager.m_instance.GetLastPlayedCard().GetHeight() == CardHeight.High && GameStateManager.m_instance.GetLastPlayedCard().GetColor() == CardColor.Blue)
+            if(GameStateManager.m_instance.GetLastPlayedCard().Height == CardHeight.High && GameStateManager.m_instance.GetLastPlayedCard().Color == CardColor.Blue)
             {
                 m_player.GetOppPlayer().AddDaze(1);
             }
@@ -307,15 +303,9 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
                 m_player.GetMyInfo().SetDazeStars(false);
             }
 
-            m_player.TakeDamage(m_runtimeDamage);
+            m_player.TakeDamage(Damage);
 
-            if (GameStateManager.m_instance.WasRedStarPlayed())
-            {
-                m_player.GetOppPlayer().AddStar(1);
-                GameStateManager.m_instance.SetRedStarPlayed(false);
-            }
-
-            if (GameStateManager.m_instance.GetLastPlayedCard().GetHeight() == CardHeight.High && GameStateManager.m_instance.GetLastPlayedCard().GetColor() == CardColor.Blue)
+            if (GameStateManager.m_instance.GetLastPlayedCard().Height == CardHeight.High && GameStateManager.m_instance.GetLastPlayedCard().Color == CardColor.Blue)
             {
                 m_player.AddDaze(1);
             }
@@ -352,45 +342,11 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         }
     }
 
-    public bool CanPlay()
+    public void SetCanPlay(bool value)
     {
-        return m_canPlay;
+        m_canPlay = value;
     }
 
-    public void SetCanPlay(bool i_val)
-    {
-        m_canPlay = i_val;
-    }
-
-    public CardColor GetColor()
-    {
-        return m_cardColor;
-    }
-
-    public CardHeight GetHeight()
-    {
-        return m_cardHeight;
-    }
-
-    public CardSide GetSide()
-    {
-        return m_cardSide;
-    }
-
-    public bool IsUnblockable()
-    {
-        return m_cantBeBlocked;
-    }
-
-    public bool IsUndodgeable()
-    {
-        return m_cantBeDodged;
-    }
-
-    public bool IsUncounterable()
-    {
-        return m_cantBeCountered;
-    }
 
     public CardResponseKind GetResponseKind()
     {
@@ -400,25 +356,37 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         return m_card.effect.ResponseKind;
     }
 
-    public PlayerManagerScript Player => m_player;
-    public PlayerManagerScript Owner => m_owner;
-
     [Server]
     public void SetOwner(PlayerManagerScript owner)
     {
         m_owner = owner;
     }
-    public bool IsOwner => isOwned;
-    public bool StarWasSpent => m_starSpent;
-    public int Damage => m_runtimeDamage;
 
-    public void MultiplyDamage(int i_factor)
+    public void MultiplyDamage(int factor)
     {
-        m_runtimeDamage *= i_factor;
+        m_damageMultiplier = factor;
     }
 
-    public void SetUnblockable(bool i_val)
+    public void SetUnblockableOverride()
     {
-        m_cantBeBlocked = i_val;
+        m_overrideUnblockable = true;
+    }
+
+    public void SetUndodgeableOverride()
+    {
+        m_overrideUndodgeable = true;
+    }
+
+    public void SetUncounterableOverride()
+    {
+        m_overrideUncounterable = true;
+    }
+
+    public void ResetOverrides()
+    {
+        m_overrideUnblockable = false;
+        m_overrideUndodgeable = false;
+        m_overrideUncounterable = false;
+        m_damageMultiplier = 1;
     }
 }

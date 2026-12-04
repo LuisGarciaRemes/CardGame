@@ -15,17 +15,16 @@ public class StraightLungeEffect : CardEffect
     public override void NoResponse(CardInstance card)
     {
         Debug.Log("Straight Lunge no response");
-        int val = 1;
+        base.NoResponse(card);
 
-        if (card.StarWasSpent)
-        {
-            val = 2;
-            Debug.Log("Straight Lunge powered up");
-        }
+        if (!card.StarWasSpent)
+            return;
+
+        Debug.Log("Straight Lunge powered up");
 
         if (card.IsOwner)
-            Opponent(card).AddStar(-val);
+            Opponent(card).AddStar(-1);
         else
-            card.Player.AddStar(-val);
+            card.Player.AddStar(-1);
     }
 }

@@ -15,23 +15,16 @@ public class BearHugEffect : CardEffect
     public override void NoResponse(CardInstance card)
     {
         Debug.Log("Bear Hug no response");
-        int val = 0;
+        base.NoResponse(card);
 
-        if (card.StarWasSpent)
-        {
-            Debug.Log("Powered up version of bear hug");
-            val = 2;
-        }
+        if (!card.StarWasSpent)
+            return;
+
+        Debug.Log("Powered up version of bear hug");
 
         if (card.IsOwner)
-        {
-            card.Player.GainHealth(val);
-            Opponent(card).AddStar(-1);
-        }
+            card.Player.GainHealth(2);
         else
-        {
-            Opponent(card).GainHealth(val);
-            card.Player.AddStar(-1);
-        }
+            Opponent(card).GainHealth(2);
     }
 }

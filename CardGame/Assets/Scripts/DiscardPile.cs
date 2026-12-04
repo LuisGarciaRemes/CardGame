@@ -27,7 +27,7 @@ public class DiscardPile : NetworkBehaviour
             TopCard.gameObject.SetActive(true);
         }
 
-        if (TopCard.card == null || PileList[DisplayIndex] != TopCard.card)
+        if (TopCard.CardId == CardId.None || PileList[DisplayIndex].id != TopCard.CardId)
         {
             TopCard.LoadCard(PileList[DisplayIndex]);
             TopCard.transform.GetComponent<CardInstance>().LoadCardInfo(PileList[DisplayIndex]);
@@ -105,9 +105,9 @@ public class DiscardPile : NetworkBehaviour
             TopCard.gameObject.SetActive(false);
     }
 
-    public void SetOutline(bool i_val)
+    public void SetOutline(bool selected)
     {
-        if (i_val)
+        if (selected)
         {
             m_outline.color = m_selected;
         }
