@@ -4,7 +4,6 @@ public class BellyBumpEffect : CardEffect
 {
     public override void OnPlay(CardInstance card)
     {
-        card.SwitchPriority();
         Debug.Log("Belly Bump Played");
     }
 

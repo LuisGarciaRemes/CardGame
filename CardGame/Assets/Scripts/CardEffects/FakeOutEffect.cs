@@ -2,9 +2,10 @@ using UnityEngine;
 
 public class FakeOutEffect : CardEffect
 {
+    public override bool KeepsPriority => true;
+
     public override void OnPlay(CardInstance card)
     {
-        card.SwitchPriority();
         Debug.Log("Fake Out Played");
     }
 

@@ -4,7 +4,6 @@ public class ChocoBarEffect : CardEffect
 {
     public override void OnPlay(CardInstance card)
     {
-        card.SwitchPriority();
         Debug.Log("Choco Bar Played");
         GameStateManager.m_instance.SetRedStarPlayed(true);
     }

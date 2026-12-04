@@ -4,7 +4,6 @@ public class KodiakSmashEffect : CardEffect
 {
     public override void OnPlay(CardInstance card)
     {
-        card.SwitchPriority();
         Debug.Log("Kodiak Smash Played");
     }
 

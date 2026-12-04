@@ -4,7 +4,6 @@ public class PsychUpEffect : CardEffect
 {
     public override void OnPlay(CardInstance card)
     {
-        card.SwitchPriority();
         GameStateManager.m_instance.SetRedStarPlayed(true);
         Debug.Log("Psych Up Played");
     }

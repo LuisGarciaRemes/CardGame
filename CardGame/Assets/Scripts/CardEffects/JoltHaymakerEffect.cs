@@ -10,7 +10,6 @@ public class JoltHaymakerEffect : CardEffect
             card.SetUnblockable(true);
         }
 
-        card.SwitchPriority();
         Debug.Log("Jolt Haymaker Played");
     }
 

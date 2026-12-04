@@ -5,6 +5,8 @@ public class CardEffect : ScriptableObject
 {
     public virtual CardResponseKind ResponseKind => CardResponseKind.None;
 
+    public virtual bool KeepsPriority => false;
+
     public virtual void OnPlay(CardInstance card) { }
 
     public virtual void WithResponse(CardInstance card) { }

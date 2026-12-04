@@ -4,7 +4,6 @@ public class StraightLungeEffect : CardEffect
 {
     public override void OnPlay(CardInstance card)
     {
-        card.SwitchPriority();
         Debug.Log("Straight Lunge Played");
     }
 

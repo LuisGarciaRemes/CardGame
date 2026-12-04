@@ -4,7 +4,6 @@ public class GrizzlySwipesEffect : CardEffect
 {
     public override void OnPlay(CardInstance card)
     {
-        card.SwitchPriority();
         Debug.Log("Grizzly Swipes Played");
     }
 

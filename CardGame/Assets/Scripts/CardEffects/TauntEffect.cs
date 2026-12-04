@@ -8,7 +8,6 @@ public class TauntEffect : CardEffect
             Debug.Log("Taunt powered up");
 
         GameStateManager.m_instance.SetRedStarPlayed(true);
-        card.SwitchPriority();
         Debug.Log("Taunt Played");
     }
 

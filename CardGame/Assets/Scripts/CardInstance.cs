@@ -174,6 +174,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         {
             SetLastPlayedCard(this);
             PlayEffect(effect => effect.OnPlay(this));
+            SwitchPriority();
         }
 
         if (owner != null)
@@ -205,35 +206,72 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         CardInstance lastPlayed = GameStateManager.m_instance.GetLastPlayedCard();
         bool answeredWithoutDodge = kind == CardResponseKind.Block || kind == CardResponseKind.Counter || (lastPlayed != null && lastPlayed.GetColor() == CardColor.Yellow);
 
-        if (isOwned)
-        {
-            if (kind == CardResponseKind.Block)
-                m_player.BlockDamage();
-            else if (!answeredWithoutDodge)
-                m_player.DodgeDamage();
+        PlayerManagerScript responder = isOwned ? m_player : m_player.GetOppPlayer();
+        PlayerManagerScript waiting = isOwned ? m_player.GetOppPlayer() : m_player;
 
-            GameStateManager.m_instance.GetAttackingPlayer().SetAllUnplayable();
-            GameStateManager.m_instance.GetAttackingPlayer().UpdatePlayable();
-        }
-        else
+        if (responder != null)
         {
             if (kind == CardResponseKind.Block)
-                m_player.GetOppPlayer().BlockDamage();
+                responder.BlockDamage();
             else if (!answeredWithoutDodge)
-                m_player.GetOppPlayer().DodgeDamage();
+                responder.DodgeDamage();
         }
 
         if (lastPlayed != null && lastPlayed.GetCard() != null && lastPlayed.GetCard().effect != null)
             lastPlayed.GetCard().effect.WithResponse(lastPlayed);
 
-        //Fixing respoding with blue to yellow
-        if(m_cardColor == CardColor.Blue)
-        {
+        bool blueAnswer = m_cardColor == CardColor.Blue;
+        bool keepsPriority = lastPlayed != null && lastPlayed.GetCard() != null && lastPlayed.GetCard().effect != null && lastPlayed.GetCard().effect.KeepsPriority;
+        if (blueAnswer)
             SetLastPlayedCard(this);
+        else
+            SetLastPlayedCard(null);
+
+        if (keepsPriority)
+            GameStateManager.m_instance.SwapAttackingPlayer();
+
+        if (responder == null || waiting == null)
+            return;
+
+        if (blueAnswer)
+        {
+            responder.SetCanPlayCards(false);
+            responder.SetAllUnplayable();
+            if (responder.GetMyInfo() != null)
+                responder.GetMyInfo().SetUnselected();
+
+            waiting.SetCanPlayCards(true);
+            waiting.SetAllUnplayable();
+            waiting.UpdatePlayable();
+            if (waiting.GetMyInfo() != null)
+                waiting.GetMyInfo().SetSelected();
+
+            if (isOwned)
+                GameStateManager.m_instance.DisablePassButton();
+            else
+                GameStateManager.m_instance.EnablePassButton();
+        }
+        else if (keepsPriority)
+        {
+            responder.SetCanPlayCards(false);
+            responder.SetAllUnplayable();
+            if (responder.GetMyInfo() != null)
+                responder.GetMyInfo().SetUnselected();
+
+            waiting.SetCanPlayCards(true);
+            waiting.SetAllUnplayable();
+            waiting.UpdatePlayable();
+            if (waiting.GetMyInfo() != null)
+                waiting.GetMyInfo().SetSelected();
+            GameStateManager.m_instance.DisablePassButton();
         }
         else
         {
-            SetLastPlayedCard(null);
+            waiting.SetCanPlayCards(false);
+            waiting.SetAllUnplayable();
+            responder.SetCanPlayCards(true);
+            responder.SetAllUnplayable();
+            responder.UpdatePlayable();
         }
     }
 
@@ -288,6 +326,10 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
     public void SwitchPriority()
     {
+        CardInstance lastPlayed = GameStateManager.m_instance != null ? GameStateManager.m_instance.GetLastPlayedCard() : null;
+        if (lastPlayed != null && lastPlayed != this)
+            return;
+
         //Because a card instance will always have the localPlayer as its player reference.
         if (isOwned)
         {

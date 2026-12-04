@@ -4,7 +4,6 @@ public class JabEffect : CardEffect
 {
     public override void OnPlay(CardInstance card)
     {
-        card.SwitchPriority();
         Debug.Log("Jab Played");
     }
 
