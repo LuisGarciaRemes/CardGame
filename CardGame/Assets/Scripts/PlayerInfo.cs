@@ -21,11 +21,10 @@ public class PlayerInfo : MonoBehaviour
     [SerializeField] GameObject m_dazeStars;
     [SerializeField] GameObject m_chocoBar;
     private float m_FlashTimer = 0.0f;
+    private float m_blinkTimer = 0.0f;
     private bool m_shouldFlash = false;
-    private int m_frameCounter = 0;
-    [SerializeField] private float m_punchSpeed = 1000.0f;
+    [SerializeField] private float m_actionDuration = 0.3f;
     [SerializeField] private float m_dodgeDistance = 80.0f;
-    [SerializeField] private float m_arriveDistance = 6.0f;
     private RectTransform m_gloveRect;
     private RectTransform m_markerRect;
     private RectTransform m_chocoRect;
@@ -42,6 +41,8 @@ public class PlayerInfo : MonoBehaviour
     private bool m_shouldShrinkStar = false;
     private float m_starScale = 1.0f;
     private float m_starTimer = 0.0f;
+    private float m_actionTime = 0.0f;
+    private float m_healthTime = 0.0f;
 
     private void Start()
     {
@@ -114,6 +115,9 @@ public class PlayerInfo : MonoBehaviour
 
     public void FlashRed()
     {
+        if (!m_shouldFlash)
+            m_blinkTimer = 1.0f / 3.0f;
+
         m_shouldFlash = true;
     }
 
@@ -122,6 +126,7 @@ public class PlayerInfo : MonoBehaviour
         RestoreCombatPose();
         m_pendingHealth = i_val;
         m_shouldPunch = true;
+        m_actionTime = 0.0f;
         m_attackingGlove.SetActive(true);
     }
 
@@ -129,6 +134,7 @@ public class PlayerInfo : MonoBehaviour
     {
         RestoreCombatPose();
         m_shouldPunch = true;
+        m_actionTime = 0.0f;
         m_attackingGlove.SetActive(true);
         m_blockingGloves.SetActive(true);
     }
@@ -138,6 +144,7 @@ public class PlayerInfo : MonoBehaviour
         RestoreCombatPose();
         m_shouldPunch = true;
         m_shouldDodge = true;
+        m_actionTime = 0.0f;
         m_attackingGlove.SetActive(true);
     }
 
@@ -150,33 +157,34 @@ public class PlayerInfo : MonoBehaviour
                 m_shouldFlash = false;
                 m_char.color = Color.white;
                 m_FlashTimer = 0.0f;
-                m_frameCounter = 0;
+                m_blinkTimer = 0.0f;
             }
             else
             {
                 m_FlashTimer += Time.deltaTime;
+                m_blinkTimer += Time.deltaTime;
 
-                if (m_frameCounter % 20 == 0)
+                if (m_blinkTimer >= 1.0f / 3.0f)
                 {
-                    if (m_char.color == Color.white)
-                    {
-                        m_char.color = Color.red;
-                    }
-                    else
-                    {
-                        m_char.color = Color.white;
-                    }
+                    m_blinkTimer = 0.0f;
+                    m_char.color = m_char.color == Color.white ? Color.red : Color.white;
                 }
-
-                m_frameCounter++;
             }
         }
 
         if (m_shouldPunch)
         {
-            m_gloveRect.anchoredPosition = Vector2.MoveTowards(m_gloveRect.anchoredPosition, m_markerHome, Time.deltaTime * m_punchSpeed);
+            m_actionTime += Time.deltaTime;
+            float actionT = ActionProgress(m_actionTime);
+            m_gloveRect.anchoredPosition = Vector2.Lerp(m_gloveHome, m_markerHome, actionT);
 
-            if (Vector2.Distance(m_gloveRect.anchoredPosition, m_markerHome) <= m_arriveDistance)
+            if (m_shouldDodge)
+            {
+                Vector2 dodgeTarget = m_markerHome + (Vector2.down * m_dodgeDistance);
+                m_markerRect.anchoredPosition = Vector2.Lerp(m_markerHome, dodgeTarget, actionT);
+            }
+
+            if (actionT >= 1.0f)
             {
                 bool blocked = m_blockingGloves.activeSelf;
                 bool dodged = m_shouldDodge;
@@ -200,19 +208,16 @@ public class PlayerInfo : MonoBehaviour
             }
         }
 
-        if (m_shouldDodge)
-        {
-            Vector2 dodgeTarget = m_markerHome + (Vector2.down * m_dodgeDistance);
-            m_markerRect.anchoredPosition = Vector2.MoveTowards(m_markerRect.anchoredPosition, dodgeTarget, Time.deltaTime * m_punchSpeed * 0.5f);
-        }
-
         if (m_shouldGainHealth)
         {
-            m_chocoRect.anchoredPosition = Vector2.MoveTowards(m_chocoRect.anchoredPosition, m_markerHome, Time.deltaTime * m_punchSpeed);
+            m_healthTime += Time.deltaTime;
+            float healthT = ActionProgress(m_healthTime);
+            m_chocoRect.anchoredPosition = Vector2.Lerp(m_chocoHome, m_markerHome, healthT);
 
-            if (Vector2.Distance(m_chocoRect.anchoredPosition, m_markerHome) <= m_arriveDistance)
+            if (healthT >= 1.0f)
             {
                 m_shouldGainHealth = false;
+                m_healthTime = 0.0f;
                 UpdateHealth(m_pendingHealth);
                 m_pendingHealth = 0;
                 PlaySound(manager => manager.PlayHealthGain());
@@ -223,7 +228,7 @@ public class PlayerInfo : MonoBehaviour
 
         if(m_shouldEnlargeStar)
         {
-            m_starMarker.transform.localScale = Vector3.Lerp(m_starMarker.transform.localScale,new Vector3(m_starScale,m_starScale,m_starScale), .75f);
+            m_starMarker.transform.localScale = Vector3.Lerp(m_starMarker.transform.localScale, new Vector3(m_starScale, m_starScale, m_starScale), StarBlend());
 
             if(m_starMarker.transform.localScale.x == m_starScale)
             {
@@ -252,7 +257,7 @@ public class PlayerInfo : MonoBehaviour
 
         if (m_shouldShrinkStar)
         {
-            m_starMarker.transform.localScale = Vector3.Lerp(m_starMarker.transform.localScale, new Vector3(m_starScale, m_starScale, m_starScale), .75f);
+            m_starMarker.transform.localScale = Vector3.Lerp(m_starMarker.transform.localScale, new Vector3(m_starScale, m_starScale, m_starScale), StarBlend());
 
             if (m_starMarker.transform.localScale.x == m_starScale)
             {
@@ -298,6 +303,7 @@ public class PlayerInfo : MonoBehaviour
     {
         m_pendingHealth = i_val;
         m_shouldGainHealth = true;
+        m_healthTime = 0.0f;
         m_chocoRect.anchoredPosition = m_chocoHome;
         m_chocoBar.SetActive(true);
         m_chocoBar.GetComponentInChildren<Text>().text = "+" + i_val;
@@ -330,5 +336,16 @@ public class PlayerInfo : MonoBehaviour
     {
         m_greyStarMarker.gameObject.SetActive(false);
         m_starMarker.gameObject.SetActive(true);
+    }
+
+    private float ActionProgress(float i_time)
+    {
+        float duration = Mathf.Max(0.01f, m_actionDuration);
+        return Mathf.Clamp01(i_time / duration);
+    }
+
+    private static float StarBlend()
+    {
+        return 1.0f - Mathf.Pow(0.25f, Time.deltaTime * 60.0f);
     }
 }
