@@ -562,6 +562,7 @@ public class PlayerManagerScript : NetworkBehaviour
     public void SetCanPlayCards(bool i_bool)
     {
         m_canPlay = i_bool;
+        m_myInfo.SetYellowStar();
     }
 
     public bool IsHoldingACard()
@@ -733,16 +734,47 @@ public class PlayerManagerScript : NetworkBehaviour
         m_spentStar = i_val;
     }
 
-    public void SpendStar()
+    public bool SpendStar()
     {
-        if(m_currStar <= 0 || m_spentStar || !m_canPlay)
+        if(m_currStar <= 0)
         {
             MusicManager.m_instance.PlayClickError();
+            return false;
         }
-        else
+        
+        CmdUpdateStarUse();
+        return true;
+    }
+
+    public bool UnspendStar()
+    {
+        if (m_spentStar)
         {
-            CmdUpdateStarUse();
+            CmdUnspendStar();
+            return true;
         }
+
+        MusicManager.m_instance.PlayClickError();
+        return false;
+    }
+
+    [Command]
+
+    private void CmdUnspendStar()
+    {
+        RpcUnspendStar();
+    }
+
+    [ClientRpc]
+    private void RpcUnspendStar()
+    {
+        if (m_currStar < m_maxStar)
+        {
+            m_currStar++;
+            MusicManager.m_instance.PlayGainStar();
+        }
+        m_spentStar = false;
+        m_myInfo.UpdateStarCurr(m_currStar);
     }
 
     [Command]
@@ -761,17 +793,20 @@ public class PlayerManagerScript : NetworkBehaviour
         m_myInfo.UpdateStarCurr(m_currStar);
     }
 
-    public void AddStar(int i_val)
+    public void AddStar(int i_val, bool animate = true)
     {
-        if(i_val > 0 && m_currDaze < m_maxDaze)
+        if (animate)
         {
-            MusicManager.m_instance.PlayGainStar();
-            m_myInfo.PlayEnlarge();
-        }
-        else if (i_val < 0 && m_currDaze > 0)
-        {
-            MusicManager.m_instance.PlayLoseStar();
-            m_myInfo.PlayShrink();
+            if(i_val > 0 && m_currDaze < m_maxDaze)
+            {
+                MusicManager.m_instance.PlayGainStar();
+                m_myInfo.PlayEnlarge();
+            }
+            else if (i_val < 0 && m_currDaze > 0)
+            {
+                MusicManager.m_instance.PlayLoseStar();
+                m_myInfo.PlayShrink();
+            }
         }
 
         m_currStar += i_val;

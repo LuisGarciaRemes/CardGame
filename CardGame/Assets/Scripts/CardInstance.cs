@@ -23,6 +23,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     private bool m_cantBeDodged = false;
     private bool m_cantBeCountered= false;
     private bool m_starSpent = false;
+    private bool m_canSpendStar = false;
 
     private void Start()
     {
@@ -119,6 +120,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         m_cantBeBlocked = info.m_cantBeBlocked;
         m_cantBeDodged = info.m_cantBeDodged;
         m_cantBeCountered = info.m_cantBeCountered;
+        m_canSpendStar = info.m_canSpendStar;
     }
 
     public CardInfo GetCard()
@@ -145,7 +147,17 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     [ClientRpc]
     public void RpcPlayCard()
     {
-        m_starSpent = m_player.WasStarSpent();
+        PlayerManagerScript owner = m_player;
+        if (m_player != null && !isOwned)
+            owner = m_player.GetOppPlayer();
+
+        m_starSpent = owner != null && owner.WasStarSpent();
+
+        if(m_starSpent && !m_canSpendStar && owner != null)
+        {
+            //Give star back since it didn't need to be spent
+            owner.AddStar(1, false);
+        }
 
         if (isOwned)
         {
@@ -157,12 +169,15 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         {
             PlayEffect(effect => effect.OnPlay(this));
             Response();
-            return;
+        }
+        else
+        {
+            SetLastPlayedCard(this);
+            PlayEffect(effect => effect.OnPlay(this));
         }
 
-        SetLastPlayedCard(this);
-        PlayEffect(effect => effect.OnPlay(this));
-        m_player.SetStarSpent(false);
+        if (owner != null)
+            owner.SetStarSpent(false);
     }
 
     private void PlayEffect(System.Action<CardEffect> play)

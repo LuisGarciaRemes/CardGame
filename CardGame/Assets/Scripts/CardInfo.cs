@@ -15,4 +15,5 @@ public class CardInfo : ScriptableObject
     public bool m_cantBeDodged = false;
     public bool m_cantBeBlocked = false;
     public bool m_cantBeCountered = false;
+    public bool m_canSpendStar = false;
 }

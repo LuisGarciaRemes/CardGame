@@ -28,7 +28,6 @@
   <Project Path="Mirror.Editor.csproj" />
   <Project Path="Mirror.Transports.csproj" />
   <Project Path="Unity.TextMeshPro.Editor.csproj" />
-  <Project Path="Unity.Rider.Editor.csproj" />
   <Project Path="Unity.InternalAPIEditorBridge.001.csproj" />
   <Project Path="Unity.2D.SpriteShape.Runtime.csproj" />
   <Project Path="Unity.AI.Navigation.Editor.ConversionSystem.csproj" />
@@ -43,7 +42,6 @@
   <Project Path="Unity.2D.Animation.Runtime.csproj" />
   <Project Path="UnityEditor.UI.csproj" />
   <Project Path="Unity.TextMeshPro.csproj" />
-  <Project Path="Unity.VSCode.Editor.csproj" />
   <Project Path="Unity.2D.IK.Editor.csproj" />
   <Project Path="Unity.InternalAPIEngineBridge.001.csproj" />
   <Project Path="Unity.Burst.Editor.csproj" />
@@ -66,4 +64,31 @@
   <Project Path="Unity.PlasticSCM.Editor.Entities.csproj" />
   <Project Path="Unity.Collections.Editor.csproj" />
   <Project Path="Mirror.CompilerSymbols.csproj" />
+  <Project Path="Unity.Timeline.Player.csproj" />
+  <Project Path="Mirror.Player.csproj" />
+  <Project Path="Unity.Mathematics.Player.csproj" />
+  <Project Path="Unity.2D.IK.Runtime.Player.csproj" />
+  <Project Path="UnityEngine.UI.Player.csproj" />
+  <Project Path="Unity.Collections.Player.csproj" />
+  <Project Path="UnityEngine.TestRunner.Player.csproj" />
+  <Project Path="Unity.Burst.Player.csproj" />
+  <Project Path="Assembly-CSharp.Player.csproj" />
+  <Project Path="Mirror.Components.Player.csproj" />
+  <Project Path="Mirror.Examples.Player.csproj" />
+  <Project Path="Mirror.Transports.Player.csproj" />
+  <Project Path="Unity.2D.SpriteShape.Runtime.Player.csproj" />
+  <Project Path="Unity.InternalAPIEngineBridge.004.Player.csproj" />
+  <Project Path="Unity.Postprocessing.Runtime.Player.csproj" />
+  <Project Path="Unity.PerformanceTesting.Player.csproj" />
+  <Project Path="Unity.AI.Navigation.Player.csproj" />
+  <Project Path="kcp2k.Player.csproj" />
+  <Project Path="Unity.2D.Animation.Runtime.Player.csproj" />
+  <Project Path="Unity.TextMeshPro.Player.csproj" />
+  <Project Path="Unity.InternalAPIEngineBridge.001.Player.csproj" />
+  <Project Path="SimpleWebTransport.Player.csproj" />
+  <Project Path="Mirror.Authenticators.Player.csproj" />
+  <Project Path="Unity.2D.PixelPerfect.Player.csproj" />
+  <Project Path="Unity.2D.Common.Runtime.Player.csproj" />
+  <Project Path="Unity.Multiplayer.Center.Common.Player.csproj" />
+  <Project Path="Telepathy.Player.csproj" />
 </Solution>

@@ -222,7 +222,22 @@ public class MouseControls : MonoBehaviour
 
     public void CallSpendStar()
     {
-        m_player.SpendStar();
+        if (!m_player.CanPlayCards())
+        {
+            MusicManager.m_instance.PlayClickError();
+            return;
+        }
+
+        if(m_player.WasStarSpent())
+        {
+            if(m_player.UnspendStar())
+                m_player.GetMyInfo().SetYellowStar();
+        }
+        else
+        {
+            if(m_player.SpendStar())
+                m_player.GetMyInfo().SetGreyStar();
+        }
     }
 
     static bool PointerOver(Component target)

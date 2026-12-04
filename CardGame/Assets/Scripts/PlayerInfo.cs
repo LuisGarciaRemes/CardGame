@@ -14,6 +14,7 @@ public class PlayerInfo : MonoBehaviour
     [SerializeField] private Image m_char;
     [SerializeField] private Image m_turnMarker;
     [SerializeField] private Image m_starMarker;
+    [SerializeField] private Image m_greyStarMarker;
     [SerializeField] private float m_flashTime = 1.0f;
     [SerializeField] GameObject m_attackingGlove;
     [SerializeField] GameObject m_blockingGloves;
@@ -317,5 +318,17 @@ public class PlayerInfo : MonoBehaviour
     public void SetDazeStars(bool i_val)
     {
         m_dazeStars.SetActive(i_val);
+    }
+
+    public void SetGreyStar()
+    {
+        m_greyStarMarker.gameObject.SetActive(true);
+        m_starMarker.gameObject.SetActive(false);
+    }
+
+    public void SetYellowStar()
+    {
+        m_greyStarMarker.gameObject.SetActive(false);
+        m_starMarker.gameObject.SetActive(true);
     }
 }
