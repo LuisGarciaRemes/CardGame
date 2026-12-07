@@ -72,7 +72,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         {
             if (!m_cardBack.activeSelf && (m_currState == CardState.InHand || m_currState == CardState.InPlay || m_currState == CardState.InDiscard))
             {
-                m_player.DisplayHighlightedCard(m_card, m_canPlay);
+                m_player.DisplayHighlightedCard(m_card, m_canPlay, StarWasSpent && CanSpendStar);
             }
         }
     }
@@ -158,8 +158,10 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         if (isOwned)
         {
             m_canPlay = false;
-            transform.GetComponent<CardUI>().SetOutlineColor(false);
         }
+        
+        //Set outline color based on whether the card was powered up or not
+        transform.GetComponent<CardUI>().SetOutlineColor(m_starSpent && CanSpendStar ? CardUI.CardOutline.PoweredUp : CardUI.CardOutline.NotSelectable);
      
         if (GameStateManager.m_instance.GetLastPlayedCard())
         {

@@ -24,7 +24,7 @@ public class PlayerHandManager : MonoBehaviour
                 if (card.Color == CardColor.Blue || card.Color == CardColor.Yellow)
                 {
                     card.SetCanPlay(true);
-                    card.transform.GetComponent<CardUI>().SetOutlineColor(true);
+                    card.transform.GetComponent<CardUI>().SetOutlineColor(CardUI.CardOutline.Selectable);
                 }
             }
             else if (lastPlayedCard.Color == CardColor.Blue && card.Color == CardColor.Red)
@@ -39,7 +39,7 @@ public class PlayerHandManager : MonoBehaviour
                     else
                     {
                         card.SetCanPlay(true);
-                        card.transform.GetComponent<CardUI>().SetOutlineColor(true);
+                        card.transform.GetComponent<CardUI>().SetOutlineColor(CardUI.CardOutline.Selectable);
                     }
                 }
             }
@@ -48,7 +48,7 @@ public class PlayerHandManager : MonoBehaviour
                 if (lastPlayedCard.Side == card.Side || lastPlayedCard.Height == card.Height || (lastPlayedCard.Side == CardSide.Straight && (card.Side == CardSide.Left || card.Side == CardSide.Right)))
                 {
                     card.SetCanPlay(true);
-                    card.transform.GetComponent<CardUI>().SetOutlineColor(true);
+                    card.transform.GetComponent<CardUI>().SetOutlineColor(CardUI.CardOutline.Selectable);
                 }
             }
         }
@@ -62,7 +62,7 @@ public class PlayerHandManager : MonoBehaviour
         foreach(CardInstance card in m_myHand.GetComponentsInChildren<CardInstance>())
         {
             card.SetCanPlay(false);
-            card.transform.GetComponent<CardUI>().SetOutlineColor(false);
+            card.transform.GetComponent<CardUI>().SetOutlineColor(CardUI.CardOutline.NotSelectable);
         }
     }
 }

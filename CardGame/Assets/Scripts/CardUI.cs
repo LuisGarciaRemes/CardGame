@@ -4,6 +4,7 @@ using TMPro;
 
 public class CardUI : MonoBehaviour
 {
+    public enum CardOutline { Selectable, NotSelectable, PoweredUp};
     [SerializeField] Image cardArt;
     [SerializeField] Image starValue;
     [SerializeField] Image cardSymbol;
@@ -13,8 +14,9 @@ public class CardUI : MonoBehaviour
     [SerializeField] TextMeshProUGUI cardNameText;
     [SerializeField] Image cardOutline;
     [SerializeField] CardSpriteCatalog m_catalog;
-    [SerializeField] private Color m_unselected;
-    [SerializeField] private Color m_selected;
+    [SerializeField] private Color m_notSelectable;
+    [SerializeField] private Color m_selectable;
+    [SerializeField] private Color m_poweredUp;
     private CardId m_cardId = CardId.None;
     public CardId CardId => m_cardId;
 
@@ -48,16 +50,19 @@ public class CardUI : MonoBehaviour
         }
     }
 
-    public void SetOutlineColor(bool selected)
+    public void SetOutlineColor(CardOutline outline)
     {
-        if (selected)
+        switch (outline)
         {
-            cardOutline.color = m_selected;
-        }
-        else
-        {
-            cardOutline.color = m_unselected;
+            case CardOutline.Selectable:
+                cardOutline.color = m_selectable;
+                break;
+            case CardOutline.NotSelectable:
+                cardOutline.color = m_notSelectable;
+                break;
+            case CardOutline.PoweredUp:
+                cardOutline.color = m_poweredUp;
+                break;
         }
     }
-
 }

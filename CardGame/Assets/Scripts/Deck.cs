@@ -11,8 +11,8 @@ public class Deck : NetworkBehaviour
     [SerializeField] private GameObject CardBack;
     private PlayerManagerScript player;
     private static System.Random rng = new System.Random();
-    [SerializeField] private Color m_unselected;
-    [SerializeField] private Color m_selected;
+    [SerializeField] private Color m_notSelectable;
+    [SerializeField] private Color m_selectable;
     [SerializeField] private Image m_outline;
 
     private void Start()
@@ -34,14 +34,13 @@ public class Deck : NetworkBehaviour
 
     public void DrawTopCard()
     {
-        Transform cardParent = BoardManager.Instance != null ? BoardManager.Instance.CardParent : null;
-        if (player == null || cardParent == null || DeckList == null)
+        if (player == null || BoardManager.Instance == null || DeckList == null)
             return;
 
         if (DeckList.Count > 0)
         {
             CardInfo tempinfo = DeckList[DeckList.Count - 1];
-            player.CmdSpawnCard(cardParent, tempinfo.id);
+            player.CmdSpawnCard(tempinfo.id);
             DeckList.RemoveAt(DeckList.Count - 1);
             CmdRemoveCardFromDeck();
             player.SetCardsDrawn(player.GetCardsDrawn()+1);
@@ -141,11 +140,11 @@ public class Deck : NetworkBehaviour
     {
         if(i_val)
         {
-            m_outline.color = m_selected;
+            m_outline.color = m_selectable;
         }
         else
         {
-            m_outline.color = m_unselected;
+            m_outline.color = m_notSelectable;
         }
     }
 }

@@ -39,6 +39,8 @@ public class PlayerManagerScript : NetworkBehaviour
     private int m_deckID = -1;
     private int[] m_deckOrder = Array.Empty<int>();
     private bool m_hasReadied = false;
+    private bool m_readiedForRound = false;
+    private bool m_localRoundReady = false;
 
     private int m_drawnThisRound = 0;
     private bool m_spentStar = false;
@@ -69,6 +71,8 @@ public class PlayerManagerScript : NetworkBehaviour
     public void ResetForNewOpponent()
     {
         m_hasReadied = false;
+        m_readiedForRound = false;
+        m_localRoundReady = false;
         m_canDraw = false;
         m_canPlay = false;
         m_canDiscard = false;
@@ -99,6 +103,8 @@ public class PlayerManagerScript : NetworkBehaviour
     public void RpcResetForNewOpponent(int[] deckOrder)
     {
         m_hasReadied = false;
+        m_readiedForRound = false;
+        m_localRoundReady = false;
         m_canDraw = false;
         m_canPlay = false;
         m_canDiscard = false;
@@ -210,9 +216,10 @@ public class PlayerManagerScript : NetworkBehaviour
     }
 
     [Command]
-    public void CmdSpawnCard(Transform i_trans, CardId i_id)
+    public void CmdSpawnCard(CardId i_id)
     {
-        GameObject temp = Instantiate(CardPrefab, i_trans);
+        Transform parent = BoardManager.Instance != null ? BoardManager.Instance.CardParent : null;
+        GameObject temp = parent != null ? Instantiate(CardPrefab, parent) : Instantiate(CardPrefab);
         CardInstance card = temp.GetComponent<CardInstance>();
         card.SetOwner(this);
         NetworkServer.Spawn(temp, connectionToClient);
@@ -223,7 +230,7 @@ public class PlayerManagerScript : NetworkBehaviour
         RpcSetHeldCard(temp, i_id);
     }
 
-    public void DisplayHighlightedCard(CardInfo info, bool i_bool)
+    public void DisplayHighlightedCard(CardInfo info, bool selectable, bool poweredUp)
     {
         if (!m_highlightedCard.gameObject.activeSelf)
         {
@@ -239,10 +246,12 @@ public class PlayerManagerScript : NetworkBehaviour
         }
 
         if (info.id != m_highlightedCard.CardId)
-        {
             m_highlightedCard.LoadCard(info);
-            m_highlightedCard.SetOutlineColor(i_bool);
-        }
+
+        CardUI.CardOutline outline = poweredUp
+            ? CardUI.CardOutline.PoweredUp
+            : selectable ? CardUI.CardOutline.Selectable : CardUI.CardOutline.NotSelectable;
+        m_highlightedCard.SetOutlineColor(outline);
     }
 
     public void HideHighlightedCard()
@@ -596,6 +605,67 @@ public class PlayerManagerScript : NetworkBehaviour
     public void RpcPlayerIsReady()
     {
         MouseControls.AddPlayerReady();
+    }
+
+    public bool HasReadiedForRound => m_localRoundReady;
+
+    public void ReadyForRound()
+    {
+        if (m_localRoundReady)
+            return;
+
+        m_localRoundReady = true;
+        CmdReadyForRound();
+    }
+
+    [Command]
+    public void CmdReadyForRound()
+    {
+        if (m_readiedForRound || GameStateManager.m_instance == null)
+            return;
+
+        m_readiedForRound = true;
+
+        PlayerManagerScript opponent = GameStateManager.m_instance.FindOpponent(this);
+        if (opponent != null && opponent.m_readiedForRound)
+            RpcBeginRound();
+    }
+
+    [ClientRpc]
+    public void RpcBeginRound()
+    {
+        if (GameStateManager.m_instance == null || GameStateManager.m_instance.GetCurrPhase() == GameStateManager.RoundPhase.RoundMid)
+            return;
+
+        GameStateManager.m_instance.SetCurrPhase(GameStateManager.RoundPhase.RoundMid);
+
+        if (NetworkClient.localPlayer == null)
+            return;
+
+        PlayerManagerScript local = NetworkClient.localPlayer.GetComponent<PlayerManagerScript>();
+        if (local == null)
+            return;
+
+        if (HudManager.Instance != null && HudManager.Instance.Controls != null)
+            HudManager.Instance.Controls.HideActionButton();
+
+        if (local == GameStateManager.m_instance.GetAttackingPlayer())
+        {
+            if (MusicManager.m_instance != null)
+            {
+                MusicManager.m_instance.PlayFight();
+                MusicManager.m_instance.PlayBell();
+            }
+
+            local.SetCanPlayCards(true);
+            local.UpdatePlayable();
+            local.CmdSetInitialMarkers();
+        }
+        else
+        {
+            local.SetCanPlayCards(false);
+            local.SetAllUnplayable();
+        }
     }
 
     private void UpdateCharStats()

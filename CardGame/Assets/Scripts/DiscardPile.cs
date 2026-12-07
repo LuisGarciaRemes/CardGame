@@ -10,8 +10,8 @@ public class DiscardPile : NetworkBehaviour
     [SerializeField] private Text Amount;
     [SerializeField] private CardUI TopCard;
     private int DisplayIndex = 0;
-    [SerializeField] private Color m_unselected;
-    [SerializeField] private Color m_selected;
+    [SerializeField] private Color m_notSelectable;
+    [SerializeField] private Color m_selectable;
     [SerializeField] private Image m_outline;
 
     private void Start()
@@ -109,11 +109,11 @@ public class DiscardPile : NetworkBehaviour
     {
         if (selected)
         {
-            m_outline.color = m_selected;
+            m_outline.color = m_selectable;
         }
         else
         {
-            m_outline.color = m_unselected;
+            m_outline.color = m_notSelectable;
         }
     }
 

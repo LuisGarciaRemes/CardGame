@@ -852,8 +852,9 @@ MonoBehaviour:
   cardNameText: {fileID: 7855835179672723546}
   cardOutline: {fileID: 6398062935232392315}
   m_catalog: {fileID: 11400000, guid: c47a106c0000000000000000000000aa, type: 2}
-  m_unselected: {r: 0.12941177, g: 0.31764707, b: 0.7411765, a: 1}
-  m_selected: {r: 1, g: 0.8470589, b: 0.2392157, a: 1}
+  m_notSelectable: {r: 0.12941177, g: 0.31764707, b: 0.7411765, a: 1}
+  m_selectable: {r: 0.49803922, g: 1, b: 0, a: 1}
+  m_poweredUp: {r: 1, g: 0.84705883, b: 0.23921569, a: 1}
 --- !u!1 &8929517945736818886
 GameObject:
   m_ObjectHideFlags: 0

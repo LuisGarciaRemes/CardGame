@@ -41,19 +41,10 @@ public class MouseControls : MonoBehaviour
             m_player.CmdSetOpposingReferences();
             MusicManager.m_instance.PlayClick();
         }
-        else if(!GameStateManager.m_instance.IsGameOver() && m_player.GetHandCardCount() == 7)
+        else if(!GameStateManager.m_instance.IsGameOver() && m_player.GetHandCardCount() == 7 && !m_player.HasReadiedForRound)
         {
-            button.gameObject.SetActive(false);
-            MusicManager.m_instance.PlayFight();
-            MusicManager.m_instance.PlayBell();
-            GameStateManager.m_instance.SetCurrPhase(GameStateManager.RoundPhase.RoundMid);
-
-            if(m_player == GameStateManager.m_instance.GetAttackingPlayer())
-            {
-                m_player.SetCanPlayCards(true);
-                m_player.CmdSetInitialMarkers();
-                m_player.UpdatePlayable();
-            }
+            MusicManager.m_instance.PlayClick();
+            m_player.ReadyForRound();
         }
     }
 
@@ -71,19 +62,21 @@ public class MouseControls : MonoBehaviour
         }
         else if (!button.interactable && GameStateManager.m_instance != null && GameStateManager.m_instance.IsGameOver())
         {
-            button.interactable = true;
-            button.GetComponentInChildren<Text>().text = "Ready Up";
+            ShowPressable("Ready Up");
         }
         else if(CountPlayers() == 2 && count >= 7 && GameStateManager.m_instance != null && GameStateManager.m_instance.GetCurrPhase() == GameStateManager.RoundPhase.RoundStart)
         {
-            if (count > 7)
+            if (m_player.HasReadiedForRound)
+            {
+                ShowWaitingForOpponent();
+            }
+            else if (count > 7)
             {
                 button.gameObject.SetActive(false);
             }
             else
             {
-                button.GetComponentInChildren<Text>().text = "Ready Up";
-                button.gameObject.SetActive(true);
+                ShowPressable("Ready Up");
             }
         }
 
@@ -215,6 +208,26 @@ public class MouseControls : MonoBehaviour
         button.gameObject.SetActive(true);
     }
 
+    public void ShowPressable(string label)
+    {
+        if (button == null)
+            return;
+
+        Text text = button.GetComponentInChildren<Text>();
+        if (text != null)
+            text.text = label;
+
+        button.interactable = true;
+        if (button.targetGraphic != null)
+        {
+            Color color = button.targetGraphic.color;
+            color.a = 1f;
+            button.targetGraphic.color = color;
+        }
+
+        button.gameObject.SetActive(true);
+    }
+
     public void HideActionButton()
     {
         if (button != null)
@@ -238,8 +251,7 @@ public class MouseControls : MonoBehaviour
 
     public void EnablePassButton()
     {
-        button.GetComponentInChildren<Text>().text = "Pass";
-        button.gameObject.SetActive(true);
+        ShowPressable("Pass");
     }
 
     public void DisablePassButton()
