@@ -14,7 +14,12 @@ public class PlayerManagerScript : NetworkBehaviour
     private DiscardPile m_myDiscard;
     private Deck m_oppDeck;
     private DiscardPile m_oppDiscard;
-    private bool m_canDiscard = false;
+    private enum PileChoice { None, HandLimit, DiscardOne, ReturnOne }
+    private PileChoice m_pileChoice = PileChoice.None;
+    private bool m_filterColor = false;
+    private CardColor m_requiredColor;
+    private bool m_mandatoryChoice = false;
+    private CardInstance m_pendingDiscardCost;
     private bool m_canDraw = false;
     private bool m_canPlay = false;
     private bool m_isDazed = false;
@@ -75,7 +80,6 @@ public class PlayerManagerScript : NetworkBehaviour
         m_localRoundReady = false;
         m_canDraw = false;
         m_canPlay = false;
-        m_canDiscard = false;
         m_isDazed = false;
         m_drawnThisRound = 0;
         m_spentStar = false;
@@ -84,6 +88,7 @@ public class PlayerManagerScript : NetworkBehaviour
         m_oppPlayer = null;
         m_oppDeck = null;
         m_oppDiscard = null;
+        ClearPileChoice();
 
         DestroySpawnedCards(connectionToClient);
 
@@ -107,7 +112,6 @@ public class PlayerManagerScript : NetworkBehaviour
         m_localRoundReady = false;
         m_canDraw = false;
         m_canPlay = false;
-        m_canDiscard = false;
         m_isDazed = false;
         m_drawnThisRound = 0;
         m_spentStar = false;
@@ -116,6 +120,7 @@ public class PlayerManagerScript : NetworkBehaviour
         m_oppPlayer = null;
         m_oppDeck = null;
         m_oppDiscard = null;
+        ClearPileChoice();
 
         if (m_myDeck != null && deckOrder != null && deckOrder.Length > 0)
         {
@@ -228,6 +233,53 @@ public class PlayerManagerScript : NetworkBehaviour
         card.SetCardState(CardInstance.CardState.Selected);
         temp.GetComponent<CardUI>().LoadCard(info);
         RpcSetHeldCard(temp, i_id);
+    }
+
+    [Server]
+    public void SpawnCardInHand(CardId id)
+    {
+        if (connectionToClient == null || CardPrefab == null)
+            return;
+
+        Transform parent = BoardManager.Instance != null ? BoardManager.Instance.CardParent : null;
+        GameObject temp = parent != null ? Instantiate(CardPrefab, parent) : Instantiate(CardPrefab);
+        CardInstance card = temp.GetComponent<CardInstance>();
+        card.SetOwner(this);
+        NetworkServer.Spawn(temp, connectionToClient);
+        CardInfo info = CardLibrary.Get(id);
+        card.LoadCardInfo(info);
+        card.SetCardState(CardInstance.CardState.InHand);
+        temp.GetComponent<CardUI>().LoadCard(info);
+        RpcPlaceInHand(temp, id);
+    }
+
+    [ClientRpc]
+    public void RpcPlaceInHand(GameObject card, CardId id)
+    {
+        if (card == null)
+            return;
+
+        CardInfo info = CardLibrary.Get(id);
+        CardInstance instance = card.GetComponent<CardInstance>();
+        if (instance == null || m_myHand == null)
+            return;
+
+        instance.LoadCardInfo(info);
+        instance.SetCardState(CardInstance.CardState.InHand);
+        if (info != null)
+            card.GetComponent<CardUI>().LoadCard(info);
+
+        card.transform.SetParent(m_myHand.transform, false);
+        if (!isOwned)
+            instance.FlipCard(true);
+
+        card.transform.localScale = Vector3.one;
+        card.transform.localRotation = Quaternion.identity;
+        if (m_myHeldCard == card)
+            m_myHeldCard = null;
+
+        if (isOwned)
+            RefreshChoiceCards();
     }
 
     public void DisplayHighlightedCard(CardInfo info, bool selectable, bool poweredUp)
@@ -649,6 +701,8 @@ public class PlayerManagerScript : NetworkBehaviour
         if (HudManager.Instance != null && HudManager.Instance.Controls != null)
             HudManager.Instance.Controls.HideActionButton();
 
+        local.EndHandLimit();
+
         if (local == GameStateManager.m_instance.GetAttackingPlayer())
         {
             if (MusicManager.m_instance != null)
@@ -807,7 +861,300 @@ public class PlayerManagerScript : NetworkBehaviour
 
     public bool CanDiscard()
     {
-        return m_canDiscard;
+        return m_pileChoice == PileChoice.HandLimit || m_pileChoice == PileChoice.DiscardOne;
+    }
+
+    public bool CanReturn()
+    {
+        return m_pileChoice == PileChoice.HandLimit || m_pileChoice == PileChoice.ReturnOne;
+    }
+
+    public bool IsInHandLimit()
+    {
+        return m_pileChoice == PileChoice.HandLimit;
+    }
+
+    public bool HasMandatoryChoice()
+    {
+        return m_mandatoryChoice;
+    }
+
+    public bool IsPendingDiscardCost(CardInstance card)
+    {
+        return card != null && card == m_pendingDiscardCost;
+    }
+
+    public void BeginHandLimit()
+    {
+        if (m_pileChoice == PileChoice.HandLimit)
+            return;
+        if (m_pileChoice != PileChoice.None)
+            return;
+
+        m_pileChoice = PileChoice.HandLimit;
+        m_filterColor = false;
+        m_mandatoryChoice = false;
+        RefreshPileOutline();
+        RefreshChoiceCards();
+    }
+
+    public void EndHandLimit()
+    {
+        if (m_pileChoice != PileChoice.HandLimit)
+            return;
+
+        ClearPileChoice();
+    }
+
+    public void BeginDiscardOne(CardColor color)
+    {
+        m_pileChoice = PileChoice.DiscardOne;
+        m_filterColor = true;
+        m_requiredColor = color;
+        m_mandatoryChoice = true;
+        m_pendingDiscardCost = null;
+        RefreshPileOutline();
+        RefreshChoiceCards();
+    }
+
+    public void BeginDiscardCost(CardInstance card)
+    {
+        if (card == null || m_mandatoryChoice)
+            return;
+        if (GameStateManager.m_instance != null && GameStateManager.m_instance.HasPendingChoice())
+            return;
+
+        m_pendingDiscardCost = card;
+        m_pileChoice = PileChoice.DiscardOne;
+        m_filterColor = false;
+        m_mandatoryChoice = false;
+        RefreshPileOutline();
+        RefreshChoiceCards();
+    }
+
+    public void BeginReturnOne(CardColor color)
+    {
+        m_pileChoice = PileChoice.ReturnOne;
+        m_filterColor = true;
+        m_requiredColor = color;
+        m_mandatoryChoice = true;
+        RefreshPileOutline();
+        RefreshChoiceCards();
+    }
+
+    public void CancelDiscardCost()
+    {
+        if (m_pendingDiscardCost == null)
+            return;
+
+        m_pendingDiscardCost = null;
+        if (m_pileChoice == PileChoice.DiscardOne && !m_mandatoryChoice)
+            ClearPileChoice();
+    }
+
+    public bool AcceptsDiscard(CardInstance card)
+    {
+        if (!CanDiscard() || card == null || card.Card == null)
+            return false;
+        if (card == m_pendingDiscardCost)
+            return false;
+        if (m_filterColor && card.Color != m_requiredColor)
+            return false;
+        return true;
+    }
+
+    public bool AcceptsReturn(CardInstance card)
+    {
+        if (!CanReturn() || card == null || card.Card == null)
+            return false;
+        if (m_filterColor && card.Color != m_requiredColor)
+            return false;
+        return true;
+    }
+
+    public bool HandHasColor(CardColor color)
+    {
+        return CardsInHand(color).Count > 0;
+    }
+
+    public void DiscardRandomFromOpponent(CardColor color)
+    {
+        if (m_oppPlayer == null)
+            return;
+
+        List<CardInstance> matches = m_oppPlayer.CardsInHand(color);
+        if (matches.Count == 0)
+            return;
+
+        CardInstance picked = matches[UnityEngine.Random.Range(0, matches.Count)];
+        CmdDiscardOpponentCard(picked.gameObject, color);
+    }
+
+    public void OnDiscardCompleted()
+    {
+        if (m_pendingDiscardCost != null && m_pileChoice == PileChoice.DiscardOne && !m_mandatoryChoice)
+        {
+            CardInstance pending = m_pendingDiscardCost;
+            m_pendingDiscardCost = null;
+            ClearPileChoice();
+            PlayCardFromHand(pending);
+            return;
+        }
+
+        if (m_pileChoice == PileChoice.DiscardOne && m_mandatoryChoice)
+        {
+            ClearPileChoice();
+            CmdCompleteChoice();
+            return;
+        }
+
+        RefreshChoiceCards();
+    }
+
+    public void OnReturnCompleted()
+    {
+        if (m_pileChoice == PileChoice.ReturnOne && m_mandatoryChoice)
+        {
+            ClearPileChoice();
+            CmdCompleteChoice();
+            return;
+        }
+
+        RefreshChoiceCards();
+    }
+
+    public void ClearHeldCard()
+    {
+        m_myHeldCard = null;
+    }
+
+    public void ClearHeldNetId(uint netId)
+    {
+        if (netId == 0 || m_myHeldCard == null)
+            return;
+
+        NetworkIdentity identity = m_myHeldCard.GetComponent<NetworkIdentity>();
+        if (identity != null && identity.netId == netId)
+            m_myHeldCard = null;
+    }
+
+    public void PlayCardFromHand(CardInstance card)
+    {
+        if (card == null || card.Card == null)
+            return;
+
+        card.SetCardState(CardInstance.CardState.InPlay);
+        CmdMoveCardToPlay(card.gameObject);
+        card.CmdPlayCard();
+    }
+
+    [Command]
+    public void CmdDiscardOpponentCard(GameObject cardObject, CardColor color)
+    {
+        if (m_oppPlayer == null || m_oppPlayer.m_myDiscard == null || cardObject == null)
+            return;
+
+        CardInstance card = cardObject.GetComponent<CardInstance>();
+        if (card == null || card.Card == null || card.Owner != m_oppPlayer || card.Color != color)
+            return;
+
+        m_oppPlayer.m_myDiscard.ServerDiscard(card.Card.id, cardObject);
+    }
+
+    [Command]
+    public void CmdMoveCardToPlay(GameObject card)
+    {
+        RpcMoveCardToPlay(card);
+    }
+
+    [ClientRpc]
+    public void RpcMoveCardToPlay(GameObject card)
+    {
+        if (card == null || m_myArea == null)
+            return;
+
+        CardInstance instance = card.GetComponent<CardInstance>();
+        if (!isOwned)
+            instance.FlipCard(false);
+
+        instance.SetCardState(CardInstance.CardState.InPlay);
+        card.transform.SetParent(m_myArea.transform, false);
+        card.transform.localScale = Vector3.one;
+        card.transform.localRotation = Quaternion.identity;
+        if (m_myHeldCard == card)
+            m_myHeldCard = null;
+    }
+
+    [Command]
+    public void CmdCompleteChoice()
+    {
+        RpcCompleteChoice();
+    }
+
+    [ClientRpc]
+    public void RpcCompleteChoice()
+    {
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.ResumeChoice();
+    }
+
+    private List<CardInstance> CardsInHand(CardColor color)
+    {
+        List<CardInstance> matches = new List<CardInstance>();
+        if (m_myHand == null)
+            return matches;
+
+        foreach (CardInstance card in m_myHand.GetComponentsInChildren<CardInstance>())
+        {
+            if (card != null && card.Card != null && card.State == CardInstance.CardState.InHand && card.Color == color)
+                matches.Add(card);
+        }
+
+        return matches;
+    }
+
+    private void ClearPileChoice()
+    {
+        m_pileChoice = PileChoice.None;
+        m_filterColor = false;
+        m_mandatoryChoice = false;
+        m_pendingDiscardCost = null;
+        RefreshPileOutline();
+        RefreshChoiceCards();
+    }
+
+    private void RefreshChoiceCards()
+    {
+        if (CanDiscard())
+        {
+            if (m_myHand != null)
+            {
+                PlayerHandManager hand = m_myHand.GetComponent<PlayerHandManager>();
+                if (hand != null)
+                    hand.SetDiscardChoices(this);
+            }
+        }
+        else if (CanReturn())
+        {
+            SetAllUnplayable();
+        }
+        else if (m_canPlay)
+        {
+            UpdatePlayable();
+        }
+        else
+        {
+            SetAllUnplayable();
+        }
+
+        if (m_myDiscard != null)
+            m_myDiscard.RefreshReturnOutline();
+    }
+
+    private void RefreshPileOutline()
+    {
+        if (m_myDiscard != null)
+            m_myDiscard.SetOutline(CanDiscard() || CanReturn());
     }
 
     public bool CanPlayCards()
@@ -862,12 +1209,6 @@ public class PlayerManagerScript : NetworkBehaviour
         m_canDraw = canDraw;
         if (m_myDeck != null)
             m_myDeck.SetOutline(canDraw);
-    }
-
-    public void SetCanDiscard(bool canDiscard)
-    {
-        m_canDiscard = canDiscard;
-        m_myDiscard.SetOutline(canDiscard);
     }
 
     public Deck GetMyDeck()
@@ -927,6 +1268,13 @@ public class PlayerManagerScript : NetworkBehaviour
         {
             Debug.LogError("Cannot pass the turn before both players are wired up.");
             return;
+        }
+
+        if (NetworkClient.localPlayer != null)
+        {
+            PlayerManagerScript local = NetworkClient.localPlayer.GetComponent<PlayerManagerScript>();
+            if (local != null)
+                local.CancelDiscardCost();
         }
 
         if (GameStateManager.m_instance.GetLastPlayedCard())

@@ -7,6 +7,8 @@ public class CardEffect : ScriptableObject
 
     public virtual bool KeepsPriority => false;
 
+    public virtual bool RequiresDiscardToPlay => false;
+
     public virtual void OnPlay(CardInstance card) { }
 
     public virtual void WithResponse(CardInstance card) { }

@@ -59,6 +59,24 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             {
                 Debug.Log("Clicked on card in play");
             }
+            else if (m_currState == CardState.InDiscard)
+            {
+                if (m_player.IsHoldingACard())
+                    return;
+
+                DiscardPile pile = GetComponentInParent<DiscardPile>();
+                if (pile == null || pile != m_player.GetDiscardPile() || !pile.IsDisplayedCard(this))
+                    return;
+
+                if (!m_player.AcceptsReturn(this))
+                {
+                    if (m_player.CanReturn())
+                        MusicManager.m_instance.PlayClickError();
+                    return;
+                }
+
+                pile.CmdReturnCard(pile.DisplayedIndex);
+            }
             else
             {
                 Debug.Log("Clicked");
@@ -81,13 +99,24 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     {
         if (m_player)
         {
-            if (zone == MouseControls.GameZone.Play && m_player.GetPlayAreaCardCount() < MAXPLAYEDCARDS && m_player.CanPlayCards())
+            bool choicePending = GameStateManager.m_instance != null && GameStateManager.m_instance.HasPendingChoice();
+            if (zone == MouseControls.GameZone.Play && m_player.GetPlayAreaCardCount() < MAXPLAYEDCARDS && m_player.CanPlayCards() && !choicePending)
             {
                 if (m_canPlay)
                 {
-                    m_currState = CardState.InPlay;
-                    m_player.CmdSetInPlay();
-                    CmdPlayCard();
+                    if (m_card != null && m_card.effect != null && m_card.effect.RequiresDiscardToPlay)
+                    {
+                        m_currState = CardState.InHand;
+                        m_player.CmdSetInHand();
+                        m_player.BeginDiscardCost(this);
+                    }
+                    else
+                    {
+                        m_player.CancelDiscardCost();
+                        m_currState = CardState.InPlay;
+                        m_player.CmdSetInPlay();
+                        CmdPlayCard();
+                    }
                 }
                 else
                 {
@@ -98,11 +127,23 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             }
             else if (zone == MouseControls.GameZone.MyDiscard && m_player.CanDiscard())
             {
-                if (m_card != null)
-                    m_player.GetDiscardPile().CmdDiscardCard(m_card.id, this.gameObject);
+                if (m_card != null && m_player.AcceptsDiscard(this) && m_player.GetDiscardPile() != null)
+                {
+                    m_player.ClearHeldCard();
+                    m_player.GetDiscardPile().CmdDiscardCard(m_card.id, gameObject);
+                }
+                else
+                {
+                    m_currState = CardState.InHand;
+                    m_player.CmdSetInHand();
+                    MusicManager.m_instance.PlayClickError();
+                }
             }
             else
             {
+                if (m_player.IsPendingDiscardCost(this))
+                    m_player.CancelDiscardCost();
+
                 m_currState = CardState.InHand;
                 m_player.CmdSetInHand();              
             }
@@ -163,17 +204,18 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         //Set outline color based on whether the card was powered up or not
         transform.GetComponent<CardUI>().SetOutlineColor(m_starSpent && CanSpendStar ? CardUI.CardOutline.PoweredUp : CardUI.CardOutline.NotSelectable);
      
-        if (GameStateManager.m_instance.GetLastPlayedCard())
-        {
-            PlayEffect(effect => effect.OnPlay(this));
-            Response();
-        }
-        else
-        {
+        bool asResponse = GameStateManager.m_instance.GetLastPlayedCard() != null;
+        if (!asResponse)
             SetLastPlayedCard(this);
-            PlayEffect(effect => effect.OnPlay(this));
+
+        PlayEffect(effect => effect.OnPlay(this));
+
+        if (GameStateManager.m_instance.HasPendingChoice())
+            GameStateManager.m_instance.SetChoiceIsResponse(asResponse);
+        else if (asResponse)
+            Response();
+        else
             SwitchPriority();
-        }
 
         if (owner != null)
             owner.SetStarSpent(false);

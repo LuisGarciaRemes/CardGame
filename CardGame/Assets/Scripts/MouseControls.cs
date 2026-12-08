@@ -32,8 +32,15 @@ public class MouseControls : MonoBehaviour
 
         if (button.GetComponentInChildren<Text>().text == "Pass")
         {
+            if (m_player.HasMandatoryChoice())
+            {
+                MusicManager.m_instance.PlayClickError();
+                return;
+            }
+
             MusicManager.m_instance.PlayClick();
             button.gameObject.SetActive(false);
+            m_player.CancelDiscardCost();
             m_player.CmdPassTheTurn();
         }
         else if (CountPlayers() == 2 && m_player && GameStateManager.m_instance.IsGameOver())
@@ -70,12 +77,14 @@ public class MouseControls : MonoBehaviour
             {
                 ShowWaitingForOpponent();
             }
-            else if (count > 7)
+            else if (count > 7 || (m_player.IsInHandLimit() && m_player.IsHoldingACard()))
             {
                 button.gameObject.SetActive(false);
+                m_player.BeginHandLimit();
             }
             else
             {
+                m_player.EndHandLimit();
                 ShowPressable("Ready Up");
             }
         }

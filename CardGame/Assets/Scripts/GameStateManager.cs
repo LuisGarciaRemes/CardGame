@@ -14,6 +14,8 @@ public class GameStateManager : MonoBehaviour
     private bool m_hasChosenFirstAttacker = false;
     [SerializeField] private MouseControls m_controls;
     private PlayerManagerScript m_nextStrikeStar;
+    private CardInstance m_choiceCard;
+    private bool m_choiceIsResponse;
     private readonly HashSet<PlayerManagerScript> m_players = new HashSet<PlayerManagerScript>();
 
     private void Awake()
@@ -125,6 +127,38 @@ public class GameStateManager : MonoBehaviour
         m_defendingPlayer = null;
         m_lastPlayedCard = null;
         m_nextStrikeStar = null;
+        m_choiceCard = null;
+        m_choiceIsResponse = false;
+    }
+
+    public void BeginChoice(CardInstance card)
+    {
+        m_choiceCard = card;
+        DisablePassButton();
+    }
+
+    public bool HasPendingChoice()
+    {
+        return m_choiceCard != null;
+    }
+
+    public void SetChoiceIsResponse(bool asResponse)
+    {
+        m_choiceIsResponse = asResponse;
+    }
+
+    public void ResumeChoice()
+    {
+        CardInstance card = m_choiceCard;
+        bool asResponse = m_choiceIsResponse;
+        m_choiceCard = null;
+        if (card == null)
+            return;
+
+        if (asResponse)
+            card.Response();
+        else
+            card.SwitchPriority();
     }
 
     public void RegisterPlayer(PlayerManagerScript player)

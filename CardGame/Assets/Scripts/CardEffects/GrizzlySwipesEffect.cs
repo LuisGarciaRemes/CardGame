@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class GrizzlySwipesEffect : CardEffect
 {
+    public override bool RequiresDiscardToPlay => true;
+
     public override void OnPlay(CardInstance card)
     {
         Debug.Log("Grizzly Swipes Played");

@@ -16,8 +16,8 @@ public class BellyBumpEffect : CardEffect
     {
         Debug.Log("Belly Bump no response");
 
-        if (card.StarWasSpent)
-            Debug.Log("Powered up version of belly bump");
+        if (card.StarWasSpent && card.IsOwner)
+            card.Player.DiscardRandomFromOpponent(CardColor.Blue);
 
         base.NoResponse(card);
     }

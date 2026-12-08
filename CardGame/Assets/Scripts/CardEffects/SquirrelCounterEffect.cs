@@ -9,7 +9,7 @@ public class SquirrelCounterEffect : CardEffect
         Debug.Log("Squirrel Counter Played");
 
         if (card.StarWasSpent)
-            Debug.Log("Squirrel Counter powered up");
+            AskOpponentToDiscardRed(card);
 
         if (card.IsOwner)
             Opponent(card).TakeDamage(card.Damage);
@@ -17,6 +17,20 @@ public class SquirrelCounterEffect : CardEffect
             card.Player.TakeDamage(card.Damage);
 
         base.NoResponse(card);
+    }
+
+    private static void AskOpponentToDiscardRed(CardInstance card)
+    {
+        if (card.Player == null || GameStateManager.m_instance == null)
+            return;
+
+        PlayerManagerScript discarder = card.IsOwner ? Opponent(card) : card.Player;
+        if (discarder == null || !discarder.HandHasColor(CardColor.Red))
+            return;
+
+        GameStateManager.m_instance.BeginChoice(card);
+        if (discarder.isOwned)
+            discarder.BeginDiscardOne(CardColor.Red);
     }
 
     public override void WithResponse(CardInstance card)

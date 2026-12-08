@@ -54,6 +54,24 @@ public class PlayerHandManager : MonoBehaviour
         }
     }
 
+    public void SetDiscardChoices(PlayerManagerScript player)
+    {
+        if (m_myHand == null || player == null)
+            return;
+
+        foreach (CardInstance card in m_myHand.GetComponentsInChildren<CardInstance>())
+        {
+            if (card == null)
+                continue;
+
+            CardUI ui = card.GetComponent<CardUI>();
+            if (ui == null)
+                continue;
+
+            ui.SetOutlineColor(player.AcceptsDiscard(card) ? CardUI.CardOutline.Selectable : CardUI.CardOutline.NotSelectable);
+        }
+    }
+
     public void SetAllUnplayable()
     {
         if (m_myHand == null)
