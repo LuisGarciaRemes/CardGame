@@ -34,7 +34,7 @@ public class PlayerHandManager : MonoBehaviour
             else if (lastPlayedCard.Color == CardColor.Blue && card.Color == CardColor.Red)
             {
                 CardResponseKind kind = card.GetResponseKind();
-                if (kind == CardResponseKind.Counter || lastPlayedCard.Side == card.Side || lastPlayedCard.Height == card.Height || (lastPlayedCard.Side == CardSide.Straight && (card.Side == CardSide.Left || card.Side == CardSide.Right)))
+                if (kind == CardResponseKind.Counter || SidesMatch(lastPlayedCard, card) || HeightsMatch(lastPlayedCard, card))
                 {
                     if ((lastPlayedCard.CantBeBlocked && kind == CardResponseKind.Block) || (lastPlayedCard.CantBeDodged && kind == CardResponseKind.Dodge) || (lastPlayedCard.CantBeCountered && kind == CardResponseKind.Counter))
                     {
@@ -49,7 +49,7 @@ public class PlayerHandManager : MonoBehaviour
             }
             else if (lastPlayedCard.Color == CardColor.Yellow && card.Color == CardColor.Blue)
             {
-                if (lastPlayedCard.Side == card.Side || lastPlayedCard.Height == card.Height || (lastPlayedCard.Side == CardSide.Straight && (card.Side == CardSide.Left || card.Side == CardSide.Right)))
+                if (SidesMatch(lastPlayedCard, card) || HeightsMatch(lastPlayedCard, card))
                 {
                     card.SetCanPlay(true);
                     card.transform.GetComponent<CardUI>().SetOutlineColor(CardUI.CardOutline.Selectable);
@@ -86,5 +86,21 @@ public class PlayerHandManager : MonoBehaviour
             card.SetCanPlay(false);
             card.transform.GetComponent<CardUI>().SetOutlineColor(CardUI.CardOutline.NotSelectable);
         }
+    }
+
+    static bool SidesMatch(CardInstance attack, CardInstance response)
+    {
+        if (attack.Side == CardSide.Any || response.Side == CardSide.Any)
+            return true;
+        if (attack.Side == response.Side)
+            return true;
+        return attack.Side == CardSide.None && (response.Side == CardSide.Left || response.Side == CardSide.Right);
+    }
+
+    static bool HeightsMatch(CardInstance attack, CardInstance response)
+    {
+        if (attack.Height == CardHeight.Any || response.Height == CardHeight.Any)
+            return true;
+        return attack.Height == response.Height && attack.Height != CardHeight.None;
     }
 }

@@ -196,11 +196,16 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     [Command]
     public void CmdPlayCard()
     {
-        RpcPlayCard();
+        CardHeight height = m_cardHeight;
+        CardSide side = m_cardSide;
+        if (m_card != null && CardSymbolRules.NeedsRandomFacing(m_card.symbol))
+            CardSymbolRules.RollRandomFacing(out height, out side);
+
+        RpcPlayCard(height, side);
     }
 
     [ClientRpc]
-    public void RpcPlayCard()
+    public void RpcPlayCard(CardHeight resolvedHeight, CardSide resolvedSide)
     {
         PlayerManagerScript owner = m_owner;
         if (owner == null && m_player != null)
@@ -221,6 +226,12 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         
         //Set outline color based on whether the card was powered up or not
         transform.GetComponent<CardUI>().SetOutlineColor(m_starSpent && CanSpendStar ? CardUI.CardOutline.PoweredUp : CardUI.CardOutline.NotSelectable);
+
+        if (m_card != null && CardSymbolRules.NeedsRandomFacing(m_card.symbol))
+        {
+            m_cardHeight = resolvedHeight;
+            m_cardSide = resolvedSide;
+        }
 
         if (IsCombo)
         {
@@ -344,11 +355,39 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             lastPlayed.Card.effect.WithResponse(lastPlayed);
 
         bool blueAnswer = m_cardColor == CardColor.Blue;
+        bool yellowAnsweredByBlue = blueAnswer && lastPlayed != null && lastPlayed.Color == CardColor.Yellow;
         bool keepsPriority = lastPlayed != null && lastPlayed.Card != null && lastPlayed.Card.effect != null && lastPlayed.Card.effect.KeepsPriority;
+
+        // Blue answering yellow ends the chain like a counter: blue deals damage, blue player stays attacker.
+        if (yellowAnsweredByBlue)
+        {
+            if (answeredComboPart)
+                GameStateManager.m_instance.FinishCombo();
+
+            ApplyUnansweredHit();
+            SetLastPlayedCard(null);
+
+            if (responder == null || waiting == null)
+                return;
+
+            waiting.SetCanPlayCards(false);
+            waiting.SetAllUnplayable();
+            if (waiting.GetMyInfo() != null)
+                waiting.GetMyInfo().SetUnselected();
+
+            responder.SetCanPlayCards(true);
+            responder.SetAllUnplayable();
+            responder.UpdatePlayable();
+            if (responder.GetMyInfo() != null)
+                responder.GetMyInfo().SetSelected();
+            return;
+        }
 
         if (answeredComboPart && !blueAnswer)
         {
-            bool more = GameStateManager.m_instance.AdvanceComboAfterAnswer();
+            // A counter answers the whole remaining combo. Block/dodge only answers the current part.
+            bool counterEndsCombo = kind == CardResponseKind.Counter;
+            bool more = !counterEndsCombo && GameStateManager.m_instance.AdvanceComboAfterAnswer();
             if (more)
             {
                 // Response() already swapped roles; put the original attacker back while the series continues.
@@ -362,13 +401,14 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             GameStateManager.m_instance.FinishCombo();
             SetLastPlayedCard(null);
 
-            if (keepsPriority)
+            // After a counter, the defender stays attacker (swap at Response start). Same for finishing on the last part.
+            if (keepsPriority && !counterEndsCombo)
                 GameStateManager.m_instance.SwapAttackingPlayer();
 
             if (responder == null || waiting == null)
                 return;
 
-            if (keepsPriority)
+            if (keepsPriority && !counterEndsCombo)
             {
                 responder.SetCanPlayCards(false);
                 responder.SetAllUnplayable();

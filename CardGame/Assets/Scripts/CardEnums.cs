@@ -3,8 +3,8 @@ using UnityEngine;
 public enum CardType { Strike, Technique, Combo}
 public enum StarValue { None, Gray, Yellow, Red }
 public enum CardColor { Red, Blue, Yellow }
-public enum CardSide { Left, Right, Straight, None }
-public enum CardHeight { Low, High, Mid, None }
+public enum CardSide { Left, Right, None, Any}
+public enum CardHeight { Low, High, None, Any}
 public enum CardResponseKind { None, Block, Dodge, Counter }
 
 public enum CardSymbol
@@ -16,8 +16,8 @@ public enum CardSymbol
     BlueLowRight,
     BlueLowLeft,
     BlueHighLeft,
-    RedChoose,
-    YellowMidStraight,
+    RedAny,
+    YellowAny,
     YellowRandom,
     BlueChoose,
     RedLow,
@@ -26,6 +26,8 @@ public enum CardSymbol
     RedLeft,
     BlueLeft,
     BlueRight,
+    YellowChoose,
+    BlueRandom,
 }
 
 public enum CardId
@@ -66,12 +68,12 @@ public static class CardSymbolRules
             case CardSymbol.BlueHighStraight:
                 color = CardColor.Blue;
                 height = CardHeight.High;
-                side = CardSide.Straight;
+                side = CardSide.None;
                 break;
             case CardSymbol.BlueLowStraight:
                 color = CardColor.Blue;
                 height = CardHeight.Low;
-                side = CardSide.Straight;
+                side = CardSide.None;
                 break;
             case CardSymbol.BlueLeftRight:
                 color = CardColor.Blue;
@@ -98,15 +100,15 @@ public static class CardSymbolRules
                 height = CardHeight.High;
                 side = CardSide.Left;
                 break;
-            case CardSymbol.RedChoose:
+            case CardSymbol.RedAny:
                 color = CardColor.Red;
-                height = CardHeight.None;
-                side = CardSide.None;
+                height = CardHeight.Any;
+                side = CardSide.Any;
                 break;
-            case CardSymbol.YellowMidStraight:
+            case CardSymbol.YellowAny:
                 color = CardColor.Yellow;
-                height = CardHeight.Mid;
-                side = CardSide.Straight;
+                height = CardHeight.Any;
+                side = CardSide.Any;
                 break;
             case CardSymbol.YellowRandom:
                 color = CardColor.Yellow;
@@ -148,11 +150,37 @@ public static class CardSymbolRules
                 height = CardHeight.None;
                 side = CardSide.Right;
                 break;
+            case CardSymbol.YellowChoose:
+                color = CardColor.Yellow;
+                height = CardHeight.None;
+                side = CardSide.None;
+                break;
+            case CardSymbol.BlueRandom:
+                color = CardColor.Blue;
+                height = CardHeight.None;
+                side = CardSide.None;
+                break;
             default:
                 color = CardColor.Blue;
                 height = CardHeight.None;
                 side = CardSide.None;
                 break;
         }
+    }
+
+    public static bool NeedsRandomFacing(CardSymbol symbol)
+    {
+        return symbol == CardSymbol.YellowRandom || symbol == CardSymbol.BlueRandom;
+    }
+
+    public static bool NeedsChosenFacing(CardSymbol symbol)
+    {
+        return symbol == CardSymbol.BlueChoose || symbol == CardSymbol.YellowChoose;
+    }
+
+    public static void RollRandomFacing(out CardHeight height, out CardSide side)
+    {
+        height = Random.Range(0, 2) == 0 ? CardHeight.High : CardHeight.Low;
+        side = (CardSide)Random.Range((int)CardSide.Left, (int)CardSide.Right + 1);
     }
 }
