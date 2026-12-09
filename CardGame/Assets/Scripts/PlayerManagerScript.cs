@@ -282,6 +282,150 @@ public class PlayerManagerScript : NetworkBehaviour
             RefreshChoiceCards();
     }
 
+    [Command]
+    public void CmdStartCombo(GameObject parentCard, CardId[] order, bool activate)
+    {
+        if (parentCard == null || order == null || order.Length == 0 || CardPrefab == null)
+            return;
+
+        CardInstance parent = parentCard.GetComponent<CardInstance>();
+        if (parent == null)
+            return;
+
+        Transform spawnParent = BoardManager.Instance != null ? BoardManager.Instance.CardParent : null;
+        GameObject[] parts = new GameObject[order.Length];
+        for (int i = 0; i < order.Length; i++)
+        {
+            GameObject temp = spawnParent != null ? Instantiate(CardPrefab, spawnParent) : Instantiate(CardPrefab);
+            CardInstance card = temp.GetComponent<CardInstance>();
+            card.SetOwner(this);
+            card.SetConstituent(true);
+            NetworkServer.Spawn(temp, connectionToClient);
+            CardInfo info = CardLibrary.Get(order[i]);
+            card.LoadCardInfo(info);
+            card.SetCardState(CardInstance.CardState.InPlay);
+            if (info != null)
+                temp.GetComponent<CardUI>().LoadCard(info);
+            parts[i] = temp;
+        }
+
+        RpcStartCombo(parentCard, parts, order, activate);
+    }
+
+    [ClientRpc]
+    public void RpcStartCombo(GameObject parentCard, GameObject[] parts, CardId[] order, bool activate)
+    {
+        if (parts == null || parts.Length == 0 || GameStateManager.m_instance == null)
+            return;
+
+        CardInstance parent = parentCard != null ? parentCard.GetComponent<CardInstance>() : null;
+        if (parent != null)
+            parent.gameObject.SetActive(false);
+
+        List<CardInstance> partInstances = new List<CardInstance>();
+        for (int i = 0; i < parts.Length; i++)
+        {
+            GameObject partObject = parts[i];
+            if (partObject == null)
+                continue;
+
+            CardInstance instance = partObject.GetComponent<CardInstance>();
+            if (instance == null || m_myArea == null)
+                continue;
+
+            CardId id = order != null && i < order.Length ? order[i] : CardId.None;
+            CardInfo info = CardLibrary.Get(id);
+            instance.LoadCardInfo(info);
+            instance.SetCardState(CardInstance.CardState.InPlay);
+            if (info != null)
+                partObject.GetComponent<CardUI>().LoadCard(info);
+
+            partObject.transform.SetParent(m_myArea.transform, false);
+            instance.FlipCard(false);
+            partObject.transform.localScale = Vector3.one;
+            partObject.transform.localRotation = Quaternion.identity;
+            partInstances.Add(instance);
+        }
+
+        if (partInstances.Count == 0)
+            return;
+
+        PlayerManagerScript defender = GetOppPlayer();
+        GameStateManager.m_instance.BeginCombo(parent, partInstances, defender);
+        if (activate)
+            ActivateCurrentCombo();
+    }
+
+    [Command]
+    public void CmdActivateCombo()
+    {
+        RpcActivateCombo();
+    }
+
+    [ClientRpc]
+    public void RpcActivateCombo()
+    {
+        ActivateCurrentCombo();
+    }
+
+    private void ActivateCurrentCombo()
+    {
+        if (GameStateManager.m_instance == null || !GameStateManager.m_instance.HasActiveCombo())
+            return;
+
+        CardInstance current = GameStateManager.m_instance.GetCurrentComboPart();
+        if (current == null)
+            return;
+
+        GameStateManager.m_instance.SetLastPlayedCard(current);
+        GameStateManager.m_instance.GiveComboDefenderPriority();
+    }
+
+    [Command]
+    public void CmdDestroyComboParts(uint[] netIds)
+    {
+        if (netIds == null)
+            return;
+
+        for (int i = 0; i < netIds.Length; i++)
+        {
+            if (netIds[i] == 0)
+                continue;
+
+            if (NetworkServer.spawned.TryGetValue(netIds[i], out NetworkIdentity identity) && identity != null)
+                NetworkServer.Destroy(identity.gameObject);
+        }
+    }
+
+    [Command]
+    public void CmdClearMyPlayArea()
+    {
+        if (m_myDiscard == null)
+            return;
+
+        List<CardInstance> toDiscard = new List<CardInstance>();
+        foreach (NetworkIdentity identity in NetworkServer.spawned.Values)
+        {
+            if (identity == null)
+                continue;
+
+            CardInstance card = identity.GetComponent<CardInstance>();
+            if (card == null || card.Owner != this || card.IsConstituent)
+                continue;
+            if (card.State != CardInstance.CardState.InPlay || card.Card == null)
+                continue;
+
+            toDiscard.Add(card);
+        }
+
+        for (int i = 0; i < toDiscard.Count; i++)
+        {
+            CardInstance card = toDiscard[i];
+            if (card != null && card.Card != null)
+                m_myDiscard.ServerDiscard(card.Card.id, card.gameObject);
+        }
+    }
+
     public void DisplayHighlightedCard(CardInfo info, bool selectable, bool poweredUp)
     {
         if (!m_highlightedCard.gameObject.activeSelf)
@@ -928,6 +1072,10 @@ public class PlayerManagerScript : NetworkBehaviour
         m_pileChoice = PileChoice.DiscardOne;
         m_filterColor = false;
         m_mandatoryChoice = false;
+        SetCanPlayCards(false);
+        SetAllUnplayable();
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.DisablePassButton();
         RefreshPileOutline();
         RefreshChoiceCards();
     }
@@ -947,9 +1095,30 @@ public class PlayerManagerScript : NetworkBehaviour
         if (m_pendingDiscardCost == null)
             return;
 
+        CardInstance pending = m_pendingDiscardCost;
         m_pendingDiscardCost = null;
+
+        if (GameStateManager.m_instance != null
+            && GameStateManager.m_instance.GetComboParent() == pending
+            && GameStateManager.m_instance.HasActiveCombo())
+        {
+            GameStateManager.m_instance.FinishCombo();
+        }
+
+        if (pending != null)
+        {
+            pending.gameObject.SetActive(true);
+            CmdReturnPlayedCardToHand(pending.gameObject);
+        }
+
+        if (WasStarSpent())
+            UnspendStar();
+
         if (m_pileChoice == PileChoice.DiscardOne && !m_mandatoryChoice)
             ClearPileChoice();
+
+        SetCanPlayCards(true);
+        UpdatePlayable();
     }
 
     public bool AcceptsDiscard(CardInstance card)
@@ -997,7 +1166,8 @@ public class PlayerManagerScript : NetworkBehaviour
             CardInstance pending = m_pendingDiscardCost;
             m_pendingDiscardCost = null;
             ClearPileChoice();
-            PlayCardFromHand(pending);
+            if (pending != null)
+                pending.CmdPlayCard();
             return;
         }
 
@@ -1046,6 +1216,33 @@ public class PlayerManagerScript : NetworkBehaviour
         card.SetCardState(CardInstance.CardState.InPlay);
         CmdMoveCardToPlay(card.gameObject);
         card.CmdPlayCard();
+    }
+
+    [Command]
+    public void CmdReturnPlayedCardToHand(GameObject card)
+    {
+        RpcReturnPlayedCardToHand(card);
+    }
+
+    [ClientRpc]
+    public void RpcReturnPlayedCardToHand(GameObject card)
+    {
+        if (card == null || m_myHand == null)
+            return;
+
+        CardInstance instance = card.GetComponent<CardInstance>();
+        if (instance == null)
+            return;
+
+        card.SetActive(true);
+        instance.SetCardState(CardInstance.CardState.InHand);
+        card.transform.SetParent(m_myHand.transform, false);
+        card.transform.localScale = Vector3.one;
+        card.transform.localRotation = Quaternion.identity;
+        if (!isOwned)
+            instance.FlipCard(true);
+        if (m_myHeldCard == card)
+            m_myHeldCard = null;
     }
 
     [Command]
@@ -1277,12 +1474,21 @@ public class PlayerManagerScript : NetworkBehaviour
                 local.CancelDiscardCost();
         }
 
-        if (GameStateManager.m_instance.GetLastPlayedCard())
+        CardInstance lastPlayed = GameStateManager.m_instance.GetLastPlayedCard();
+        if (lastPlayed != null && lastPlayed.IsConstituent && GameStateManager.m_instance.HasActiveCombo())
         {
-            GameStateManager.m_instance.GetLastPlayedCard().NoResponse();
+            GameStateManager.m_instance.FailCombo();
+        }
+        else if (lastPlayed != null)
+        {
+            lastPlayed.NoResponse();
         }
 
-        GameStateManager.m_instance.SetLastPlayedCard(null);
+        if (GameStateManager.m_instance.HasActiveCombo())
+        {
+            m_spentStar = false;
+            return;
+        }
 
         if(this == GameStateManager.m_instance.GetAttackingPlayer())
         {

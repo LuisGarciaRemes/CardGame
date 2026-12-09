@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Mirror;
 
@@ -5,7 +6,6 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 {
     public enum CardState { InHand, InPlay, InDeck, InDiscard, Selected };
 
-    private const int MAXPLAYEDCARDS = 5;
     [SerializeField] private GameObject m_cardBack;
     [SyncVar] private PlayerManagerScript m_owner;
     public PlayerManagerScript Owner => m_owner;
@@ -28,7 +28,11 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     public bool CantBeDodged => m_card.m_cantBeDodged || m_overrideUndodgeable;
     public bool CantBeCountered=> m_card.m_cantBeCountered || m_overrideUncounterable;
     public bool CanSpendStar => m_card.m_canSpendStar;
+    public bool IsCombo => m_card != null && m_card.cardType == CardType.Combo;
+    public CardInfo.ComboCardList ComboCards => m_card != null ? m_card.cardsInCombo : null;
     public bool IsOwner => isOwned;
+    [SyncVar] private bool m_isConstituent;
+    public bool IsConstituent => m_isConstituent;
     private bool m_canPlay = false;
     public bool CanPlay => m_canPlay;
     private bool m_starSpent = false;
@@ -100,15 +104,23 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         if (m_player)
         {
             bool choicePending = GameStateManager.m_instance != null && GameStateManager.m_instance.HasPendingChoice();
-            if (zone == MouseControls.GameZone.Play && m_player.GetPlayAreaCardCount() < MAXPLAYEDCARDS && m_player.CanPlayCards() && !choicePending)
+            if (zone == MouseControls.GameZone.Play && m_player.CanPlayCards() && !choicePending)
             {
                 if (m_canPlay)
                 {
-                    if (m_card != null && m_card.effect != null && m_card.effect.RequiresDiscardToPlay)
+                    bool needsDiscard = m_card != null && m_card.effect != null && m_card.effect.RequiresDiscardToPlay;
+                    bool hasOtherCard = m_player.GetHandCardCount() > 0;
+                    if (needsDiscard && hasOtherCard)
                     {
-                        m_currState = CardState.InHand;
-                        m_player.CmdSetInHand();
+                        m_player.CancelDiscardCost();
+                        m_currState = CardState.InPlay;
+                        m_player.CmdSetInPlay();
                         m_player.BeginDiscardCost(this);
+                        if (IsCombo)
+                        {
+                            m_starSpent = m_player.WasStarSpent();
+                            m_player.CmdStartCombo(gameObject, BuildComboOrder(), false);
+                        }
                     }
                     else
                     {
@@ -175,6 +187,12 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         m_currState = state;
     }
 
+    [Server]
+    public void SetConstituent(bool value)
+    {
+        m_isConstituent = value;
+    }
+
     [Command]
     public void CmdPlayCard()
     {
@@ -203,6 +221,27 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         
         //Set outline color based on whether the card was powered up or not
         transform.GetComponent<CardUI>().SetOutlineColor(m_starSpent && CanSpendStar ? CardUI.CardOutline.PoweredUp : CardUI.CardOutline.NotSelectable);
+
+        if (IsCombo)
+        {
+            gameObject.SetActive(false);
+            PlayEffect(effect => effect.OnPlay(this));
+
+            if (isOwned && owner != null)
+            {
+                bool alreadySpawned = GameStateManager.m_instance != null
+                    && GameStateManager.m_instance.GetComboParent() == this
+                    && GameStateManager.m_instance.HasActiveCombo();
+                if (alreadySpawned)
+                    owner.CmdActivateCombo();
+                else
+                    owner.CmdStartCombo(gameObject, BuildComboOrder(), true);
+            }
+
+            if (owner != null)
+                owner.SetStarSpent(false);
+            return;
+        }
      
         bool asResponse = GameStateManager.m_instance.GetLastPlayedCard() != null;
         if (!asResponse)
@@ -224,6 +263,36 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             ResetOverrides();
     }
 
+    private CardId[] BuildComboOrder()
+    {
+        List<CardId> order = new List<CardId>();
+        CardInfo.ComboCardList combo = ComboCards;
+        if (combo != null && combo.cards != null)
+        {
+            for (int i = 0; i < combo.cards.Count; i++)
+            {
+                if (combo.cards[i] != null)
+                    order.Add(combo.cards[i].id);
+            }
+
+            if (combo.isRandom)
+            {
+                for (int n = order.Count; n > 1; n--)
+                {
+                    int k = Random.Range(0, n);
+                    CardId value = order[k];
+                    order[k] = order[n - 1];
+                    order[n - 1] = value;
+                }
+            }
+        }
+
+        if (m_card != null && m_card.effect != null)
+            m_card.effect.ModifyComboOrder(this, order);
+
+        return order.ToArray();
+    }
+
     private void PlayEffect(System.Action<CardEffect> play)
     {
         if (m_card == null || m_card.effect == null)
@@ -243,6 +312,12 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             previous.ResetOverrides();
 
         GameStateManager.m_instance.SetLastPlayedCard(card);
+
+        if (card == null)
+        {
+            GameStateManager.m_instance.TryResumeCombo();
+            GameStateManager.m_instance.TryClearResolvedChain();
+        }
     }
 
     public void Response()
@@ -252,6 +327,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         CardResponseKind kind = GetResponseKind();
         CardInstance lastPlayed = GameStateManager.m_instance.GetLastPlayedCard();
         bool answeredWithoutDodge = kind == CardResponseKind.Block || kind == CardResponseKind.Counter || (lastPlayed != null && lastPlayed.Color == CardColor.Yellow);
+        bool answeredComboPart = lastPlayed != null && lastPlayed.IsConstituent && GameStateManager.m_instance.HasActiveCombo();
 
         PlayerManagerScript responder = isOwned ? m_player : m_player.GetOppPlayer();
         PlayerManagerScript waiting = isOwned ? m_player.GetOppPlayer() : m_player;
@@ -269,6 +345,80 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
         bool blueAnswer = m_cardColor == CardColor.Blue;
         bool keepsPriority = lastPlayed != null && lastPlayed.Card != null && lastPlayed.Card.effect != null && lastPlayed.Card.effect.KeepsPriority;
+
+        if (answeredComboPart && !blueAnswer)
+        {
+            bool more = GameStateManager.m_instance.AdvanceComboAfterAnswer();
+            if (more)
+            {
+                // Response() already swapped roles; put the original attacker back while the series continues.
+                GameStateManager.m_instance.SwapAttackingPlayer();
+                CardInstance next = GameStateManager.m_instance.GetCurrentComboPart();
+                SetLastPlayedCard(next);
+                GameStateManager.m_instance.GiveComboDefenderPriority();
+                return;
+            }
+
+            GameStateManager.m_instance.FinishCombo();
+            SetLastPlayedCard(null);
+
+            if (keepsPriority)
+                GameStateManager.m_instance.SwapAttackingPlayer();
+
+            if (responder == null || waiting == null)
+                return;
+
+            if (keepsPriority)
+            {
+                responder.SetCanPlayCards(false);
+                responder.SetAllUnplayable();
+                if (responder.GetMyInfo() != null)
+                    responder.GetMyInfo().SetUnselected();
+
+                waiting.SetCanPlayCards(true);
+                waiting.SetAllUnplayable();
+                waiting.UpdatePlayable();
+                if (waiting.GetMyInfo() != null)
+                    waiting.GetMyInfo().SetSelected();
+                GameStateManager.m_instance.DisablePassButton();
+            }
+            else
+            {
+                waiting.SetCanPlayCards(false);
+                waiting.SetAllUnplayable();
+                responder.SetCanPlayCards(true);
+                responder.SetAllUnplayable();
+                responder.UpdatePlayable();
+            }
+            return;
+        }
+
+        if (answeredComboPart && blueAnswer)
+        {
+            GameStateManager.m_instance.AdvanceComboAfterAnswer();
+            SetLastPlayedCard(this);
+
+            if (responder == null || waiting == null)
+                return;
+
+            responder.SetCanPlayCards(false);
+            responder.SetAllUnplayable();
+            if (responder.GetMyInfo() != null)
+                responder.GetMyInfo().SetUnselected();
+
+            waiting.SetCanPlayCards(true);
+            waiting.SetAllUnplayable();
+            waiting.UpdatePlayable();
+            if (waiting.GetMyInfo() != null)
+                waiting.GetMyInfo().SetSelected();
+
+            if (isOwned)
+                GameStateManager.m_instance.DisablePassButton();
+            else
+                GameStateManager.m_instance.EnablePassButton();
+            return;
+        }
+
         if (blueAnswer)
             SetLastPlayedCard(this);
         else
@@ -322,7 +472,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         }
     }
 
-    public void NoResponse()
+    public void ApplyUnansweredHit()
     {
         if(isOwned)
         {
@@ -334,7 +484,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
             m_player.GetOppPlayer().TakeDamage(Damage);
 
-            if(GameStateManager.m_instance.GetLastPlayedCard().Height == CardHeight.High && GameStateManager.m_instance.GetLastPlayedCard().Color == CardColor.Blue)
+            if(Height == CardHeight.High && Color == CardColor.Blue)
             {
                 m_player.GetOppPlayer().AddDaze(1);
             }
@@ -349,20 +499,34 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
             m_player.TakeDamage(Damage);
 
-            if (GameStateManager.m_instance.GetLastPlayedCard().Height == CardHeight.High && GameStateManager.m_instance.GetLastPlayedCard().Color == CardColor.Blue)
+            if (Height == CardHeight.High && Color == CardColor.Blue)
             {
                 m_player.AddDaze(1);
             }
         }
 
         PlayEffect(effect => effect.NoResponse(this));
+    }
+
+    public void NoResponse()
+    {
+        ApplyUnansweredHit();
         SetLastPlayedCard(null);
     }
 
     public void SwitchPriority()
     {
+        EnsureLocalPlayer();
+
         CardInstance lastPlayed = GameStateManager.m_instance != null ? GameStateManager.m_instance.GetLastPlayedCard() : null;
         if (lastPlayed != null && lastPlayed != this)
+            return;
+
+        if (m_player == null || GameStateManager.m_instance == null)
+            return;
+
+        PlayerManagerScript opponent = m_player.GetOppPlayer();
+        if (opponent == null)
             return;
 
         //Because a card instance will always have the localPlayer as its player reference.
@@ -370,20 +534,33 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         {
             m_player.SetCanPlayCards(false);
             m_player.SetAllUnplayable();
-            m_player.GetOppPlayer().SetCanPlayCards(true);
-            m_player.GetMyInfo().SetUnselected();
-            m_player.GetOppPlayer().GetMyInfo().SetSelected();
+            opponent.SetCanPlayCards(true);
+            if (m_player.GetMyInfo() != null)
+                m_player.GetMyInfo().SetUnselected();
+            if (opponent.GetMyInfo() != null)
+                opponent.GetMyInfo().SetSelected();
             GameStateManager.m_instance.DisablePassButton();        
         }
         else
         {
             m_player.SetCanPlayCards(true);
             m_player.UpdatePlayable();
-            m_player.GetOppPlayer().SetCanPlayCards(false);
-            m_player.GetMyInfo().SetSelected();
-            m_player.GetOppPlayer().GetMyInfo().SetUnselected();
+            opponent.SetCanPlayCards(false);
+            if (m_player.GetMyInfo() != null)
+                m_player.GetMyInfo().SetSelected();
+            if (opponent.GetMyInfo() != null)
+                opponent.GetMyInfo().SetUnselected();
             GameStateManager.m_instance.EnablePassButton();
         }
+    }
+
+    private void EnsureLocalPlayer()
+    {
+        if (m_player != null)
+            return;
+
+        if (NetworkClient.connection?.identity != null)
+            m_player = NetworkClient.connection.identity.GetComponent<PlayerManagerScript>();
     }
 
     public void SetCanPlay(bool value)

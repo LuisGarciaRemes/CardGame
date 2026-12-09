@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22d8e8caf0a7bf14d9d0e34db1dbb078, type: 3}
   m_Name: GrizzlySwipeRight
   m_EditorClassIdentifier: Assembly-CSharp::CardInfo
-  cardName: Grizzly Swipe Left
+  cardName: Grizzly Swipe Right
   art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
   cardText: Swipe
   cardType: 0
   star: 0
   symbol: 16
-  id: 0
+  id: 24
   effect: {fileID: 11400000, guid: a11ec700000000000000000000000001, type: 2}
   cardDamage: 1
   m_cantBeDodged: 0

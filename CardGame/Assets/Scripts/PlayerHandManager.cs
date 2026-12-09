@@ -12,7 +12,11 @@ public class PlayerHandManager : MonoBehaviour
             return;
 
         CardInstance lastPlayedCard = GameStateManager.m_instance.GetLastPlayedCard();
-        bool isAttacking = GameStateManager.m_instance.GetAttackingPlayer() == player || lastPlayedCard == null;
+        bool pendingAttack = lastPlayedCard != null
+            && (lastPlayedCard.Color == CardColor.Blue || lastPlayedCard.Color == CardColor.Yellow);
+        // A pending blue/yellow attack always needs responses, even mid-combo after Response() swaps roles.
+        bool isAttacking = !pendingAttack
+            && (lastPlayedCard == null || GameStateManager.m_instance.GetAttackingPlayer() == player);
 
         foreach (CardInstance card in m_myHand.GetComponentsInChildren<CardInstance>())
         {

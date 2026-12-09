@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 //[CreateAssetMenu(fileName = "MyEffect", menuName = "Card Effects/My Effect")]
@@ -10,6 +11,8 @@ public class CardEffect : ScriptableObject
     public virtual bool RequiresDiscardToPlay => false;
 
     public virtual void OnPlay(CardInstance card) { }
+
+    public virtual void ModifyComboOrder(CardInstance card, List<CardId> order) { }
 
     public virtual void WithResponse(CardInstance card) { }
 

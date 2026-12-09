@@ -431,6 +431,11 @@ PrefabInstance:
       propertyPath: currState
       value: 3
       objectReference: {fileID: 0}
+    - target: {fileID: 6056759860779492429, guid: d018920ad93bfb04ca7da5e3656514ca,
+        type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 80
+      objectReference: {fileID: 0}
     - target: {fileID: 7630040289942364944, guid: d018920ad93bfb04ca7da5e3656514ca,
         type: 3}
       propertyPath: m_IsActive

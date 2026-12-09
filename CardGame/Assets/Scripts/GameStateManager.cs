@@ -1,6 +1,6 @@
-﻿using System.Collections;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
+using Mirror;
 
 public class GameStateManager : MonoBehaviour
 {
@@ -16,6 +16,11 @@ public class GameStateManager : MonoBehaviour
     private PlayerManagerScript m_nextStrikeStar;
     private CardInstance m_choiceCard;
     private bool m_choiceIsResponse;
+    private CardInstance m_comboParent;
+    private readonly List<CardInstance> m_comboParts = new List<CardInstance>();
+    private int m_comboIndex;
+    private PlayerManagerScript m_comboDefender;
+    private bool m_resolvingComboFail;
     private readonly HashSet<PlayerManagerScript> m_players = new HashSet<PlayerManagerScript>();
 
     private void Awake()
@@ -129,6 +134,167 @@ public class GameStateManager : MonoBehaviour
         m_nextStrikeStar = null;
         m_choiceCard = null;
         m_choiceIsResponse = false;
+        ClearCombo();
+    }
+
+    public bool HasActiveCombo()
+    {
+        return m_comboParent != null && m_comboParts.Count > 0;
+    }
+
+    public CardInstance GetComboParent()
+    {
+        return m_comboParent;
+    }
+
+    public bool IsComboAwaitingActivation()
+    {
+        return HasActiveCombo() && m_lastPlayedCard == null;
+    }
+
+    public bool IsResolvingComboFail => m_resolvingComboFail;
+
+    public CardInstance GetCurrentComboPart()
+    {
+        if (m_comboIndex < 0 || m_comboIndex >= m_comboParts.Count)
+            return null;
+        return m_comboParts[m_comboIndex];
+    }
+
+    public void BeginCombo(CardInstance parent, List<CardInstance> parts, PlayerManagerScript defender)
+    {
+        m_comboParent = parent;
+        m_comboParts.Clear();
+        if (parts != null)
+            m_comboParts.AddRange(parts);
+        m_comboIndex = 0;
+        m_comboDefender = defender;
+    }
+
+    public bool AdvanceComboAfterAnswer()
+    {
+        if (!HasActiveCombo())
+            return false;
+
+        m_comboIndex++;
+        return m_comboIndex < m_comboParts.Count;
+    }
+
+    public void FailCombo()
+    {
+        if (!HasActiveCombo())
+            return;
+
+        m_resolvingComboFail = true;
+        for (int i = m_comboIndex; i < m_comboParts.Count; i++)
+        {
+            CardInstance part = m_comboParts[i];
+            if (part == null)
+                continue;
+
+            m_lastPlayedCard = part;
+            part.ApplyUnansweredHit();
+        }
+        m_resolvingComboFail = false;
+
+        FinishCombo();
+        m_lastPlayedCard = null;
+        TryClearResolvedChain();
+    }
+
+    public void FinishCombo()
+    {
+        if (m_comboParts.Count > 0)
+        {
+            PlayerManagerScript owner = null;
+            if (m_comboParent != null)
+                owner = m_comboParent.Owner;
+            if (owner == null && m_comboParts[0] != null)
+                owner = m_comboParts[0].Owner;
+
+            if (owner != null && owner.isOwned)
+            {
+                uint[] netIds = new uint[m_comboParts.Count];
+                for (int i = 0; i < m_comboParts.Count; i++)
+                {
+                    NetworkIdentity identity = m_comboParts[i] != null ? m_comboParts[i].GetComponent<NetworkIdentity>() : null;
+                    netIds[i] = identity != null ? identity.netId : 0;
+                }
+                owner.CmdDestroyComboParts(netIds);
+            }
+        }
+
+        ClearCombo();
+    }
+
+    public void TryResumeCombo()
+    {
+        if (!HasActiveCombo() || m_resolvingComboFail)
+            return;
+
+        if (m_comboIndex >= m_comboParts.Count)
+        {
+            FinishCombo();
+            return;
+        }
+
+        CardInstance next = m_comboParts[m_comboIndex];
+        if (next == null)
+        {
+            FinishCombo();
+            return;
+        }
+
+        m_lastPlayedCard = next;
+        GiveComboDefenderPriority();
+    }
+
+    public void TryClearResolvedChain()
+    {
+        if (m_lastPlayedCard != null || HasActiveCombo())
+            return;
+
+        if (NetworkClient.localPlayer == null)
+            return;
+
+        PlayerManagerScript local = NetworkClient.localPlayer.GetComponent<PlayerManagerScript>();
+        if (local != null)
+            local.CmdClearMyPlayArea();
+    }
+
+    public void GiveComboDefenderPriority()
+    {
+        if (m_comboDefender == null)
+            return;
+
+        PlayerManagerScript attacker = m_comboDefender.GetOppPlayer();
+        if (attacker != null)
+        {
+            attacker.SetCanPlayCards(false);
+            attacker.SetAllUnplayable();
+            if (attacker.GetMyInfo() != null)
+                attacker.GetMyInfo().SetUnselected();
+        }
+
+        m_comboDefender.SetCanPlayCards(true);
+        m_comboDefender.SetAllUnplayable();
+        m_comboDefender.UpdatePlayable();
+        if (m_comboDefender.GetMyInfo() != null)
+            m_comboDefender.GetMyInfo().SetSelected();
+
+        if (m_comboDefender.isOwned)
+            EnablePassButton();
+        else
+            DisablePassButton();
+    }
+
+    private void ClearCombo()
+    {
+        m_comboParent = null;
+        m_comboParts.Clear();
+        m_comboIndex = 0;
+        m_comboDefender = null;
+        m_resolvingComboFail = false;
     }
 
     public void BeginChoice(CardInstance card)
