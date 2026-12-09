@@ -132,7 +132,7 @@ public class PlayerManagerScript : NetworkBehaviour
         if (m_myDiscard != null)
         {
             m_myDiscard.ClearPile();
-            m_myDiscard.SetOutline(false);
+            m_myDiscard.SetOutlineColor(DiscardPile.DiscardOutline.NotSelectable);
         }
 
         if (m_characters != null && m_deckID >= 0 && m_deckID < m_characters.Count)
@@ -1351,7 +1351,20 @@ public class PlayerManagerScript : NetworkBehaviour
     private void RefreshPileOutline()
     {
         if (m_myDiscard != null)
-            m_myDiscard.SetOutline(CanDiscard() || CanReturn());
+        {
+            if(CanDiscard())
+            {
+               m_myDiscard.SetOutlineColor(DiscardPile.DiscardOutline.RequiresDiscard);
+            }
+            else if(CanReturn())
+            {
+                m_myDiscard.SetOutlineColor(DiscardPile.DiscardOutline.Selectable);
+            }
+            else
+            {
+                m_myDiscard.SetOutlineColor(DiscardPile.DiscardOutline.NotSelectable);
+            }
+        }
     }
 
     public bool CanPlayCards()

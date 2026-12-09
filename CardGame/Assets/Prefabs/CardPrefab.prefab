@@ -933,6 +933,7 @@ MonoBehaviour:
   m_notSelectable: {r: 0.12941177, g: 0.31764707, b: 0.7411765, a: 1}
   m_selectable: {r: 0.4980392, g: 1, b: 0, a: 1}
   m_poweredUp: {r: 1, g: 0.84705883, b: 0.23921569, a: 1}
+  m_discardable: {r: 0.54509807, g: 0, b: 0, a: 1}
 --- !u!114 &5824315652086109071
 MonoBehaviour:
   m_ObjectHideFlags: 0

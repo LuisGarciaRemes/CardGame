@@ -4,7 +4,7 @@ using TMPro;
 
 public class CardUI : MonoBehaviour
 {
-    public enum CardOutline { Selectable, NotSelectable, PoweredUp};
+    public enum CardOutline { Selectable, NotSelectable, PoweredUp, Discardable};
     [SerializeField] Image cardArt;
     [SerializeField] Image starValue;
     [SerializeField] Image cardSymbol;
@@ -17,6 +17,7 @@ public class CardUI : MonoBehaviour
     [SerializeField] private Color m_notSelectable;
     [SerializeField] private Color m_selectable;
     [SerializeField] private Color m_poweredUp;
+    [SerializeField] private Color m_discardable;
     private CardId m_cardId = CardId.None;
     public CardId CardId => m_cardId;
 
@@ -62,6 +63,9 @@ public class CardUI : MonoBehaviour
                 break;
             case CardOutline.PoweredUp:
                 cardOutline.color = m_poweredUp;
+                break;
+            case CardOutline.Discardable:
+                cardOutline.color = m_discardable;
                 break;
         }
     }

@@ -72,7 +72,7 @@ public class PlayerHandManager : MonoBehaviour
             if (ui == null)
                 continue;
 
-            ui.SetOutlineColor(player.AcceptsDiscard(card) ? CardUI.CardOutline.Selectable : CardUI.CardOutline.NotSelectable);
+            ui.SetOutlineColor(player.AcceptsDiscard(card) ? CardUI.CardOutline.Discardable : CardUI.CardOutline.NotSelectable);
         }
     }
 

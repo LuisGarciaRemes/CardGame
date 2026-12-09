@@ -5,12 +5,14 @@ using Mirror;
 
 public class DiscardPile : NetworkBehaviour
 {
+    public enum DiscardOutline { Selectable, NotSelectable, RequiresDiscard};
     [SerializeField] private List<CardInfo> PileList;
     [SerializeField] private Text Amount;
     [SerializeField] private CardUI TopCard;
     private int DisplayIndex = 0;
     [SerializeField] private Color m_notSelectable;
     [SerializeField] private Color m_selectable;
+    [SerializeField] private Color m_requiresDiscard;
     [SerializeField] private Image m_outline;
 
     public int DisplayedIndex => DisplayIndex;
@@ -193,12 +195,20 @@ public class DiscardPile : NetworkBehaviour
             TopCard.gameObject.SetActive(false);
     }
 
-    public void SetOutline(bool selected)
+    public void SetOutlineColor(DiscardOutline outline)
     {
-        if (m_outline == null)
-            return;
-
-        m_outline.color = selected ? m_selectable : m_notSelectable;
+        switch (outline)
+        {
+            case DiscardOutline.Selectable:
+                m_outline.color = m_selectable;
+                break;
+            case DiscardOutline.NotSelectable:
+                m_outline.color = m_notSelectable;
+                break;
+            case DiscardOutline.RequiresDiscard:
+                m_outline.color = m_requiresDiscard;
+                break;
+        }
     }
 
     public void RefreshReturnOutline()
