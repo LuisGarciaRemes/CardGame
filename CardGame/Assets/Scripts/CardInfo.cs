@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using System.Collections.Generic;
 
 [CreateAssetMenu(fileName = "New Card", menuName = "Card")]
 public class CardInfo : ScriptableObject
@@ -16,4 +17,14 @@ public class CardInfo : ScriptableObject
     public bool m_cantBeBlocked = false;
     public bool m_cantBeCountered = false;
     public bool m_canSpendStar = false;
+    [ShowIf(nameof(cardType), CardType.Combo)]
+    public ComboCardList cardsInCombo = new ComboCardList();
+
+    [System.Serializable]
+    public class ComboCardList
+    {
+        public List<CardInfo> cards = new List<CardInfo>();
+        [Tooltip("If true, the combo order will be randomized.")] 
+        public bool isRandom = false;
+    }
 }

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum CardType { Strike, Technique }
+public enum CardType { Strike, Technique, Combo}
 public enum StarValue { None, Gray, Yellow, Red }
 public enum CardColor { Red, Blue, Yellow }
 public enum CardSide { Left, Right, Straight, None }
@@ -23,7 +23,9 @@ public enum CardSymbol
     RedLow,
     RedHigh,
     RedRight,
-    RedLeft
+    RedLeft,
+    BlueLeft,
+    BlueRight,
 }
 
 public enum CardId
@@ -50,7 +52,9 @@ public enum CardId
     SlipCounter,
     SquirrelCounter,
     StraightLunge,
-    Taunt
+    Taunt,
+    GrizzlySwipeLeft,
+    GrizzlySwipeRight,
 }
 
 public static class CardSymbolRules
@@ -133,6 +137,16 @@ public static class CardSymbolRules
                 color = CardColor.Red;
                 height = CardHeight.None;
                 side = CardSide.Left;
+                break;
+            case CardSymbol.BlueLeft:
+                color = CardColor.Blue;
+                height = CardHeight.None;
+                side = CardSide.Left;
+                break;
+            case CardSymbol.BlueRight:
+                color = CardColor.Blue;
+                height = CardHeight.None;
+                side = CardSide.Right;
                 break;
             default:
                 color = CardColor.Blue;

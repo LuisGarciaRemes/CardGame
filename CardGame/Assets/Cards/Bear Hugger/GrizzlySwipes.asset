@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22d8e8caf0a7bf14d9d0e34db1dbb078, type: 3}
+  m_Name: GrizzlySwipes
+  m_EditorClassIdentifier: 
+  cardName: Grizzly Swipes
+  art: {fileID: 21300000, guid: 54aef990031085b4c9ed48ceb3cade4e, type: 3}
+  cardText: 'Discard a card to play this. This splits into 2 strikes (Left & Right
+    in a random order)
+
+
+    <sprite=0>: Add one more strike (Left or Right chosen
+    at random)'
+  cardType: 2
+  star: 0
+  symbol: 2
+  id: 10
+  effect: {fileID: 11400000, guid: a11ec700000000000000000000000004, type: 2}
+  cardDamage: 2
+  m_cantBeDodged: 0
+  m_cantBeBlocked: 0
+  m_cantBeCountered: 0
+  m_canSpendStar: 1
+  cardsInCombo:
+    cards:
+    - {fileID: 11400000, guid: 14df19c909e934145b00ab5540a83f61, type: 2}
+    - {fileID: 11400000, guid: 68b52023328511c47bb0117ca8ed0763, type: 2}
+    isRandom: 1
