@@ -15,7 +15,9 @@ public class MouseControls : MonoBehaviour
     [SerializeField] private Vector2 OppDiscardZonePos;
     [SerializeField] private Vector2 OppDiscardZoneDim;
     private PlayerManagerScript m_player;
-    [SerializeField] private Button button;
+    [SerializeField] private Button ReadyButton;
+    [SerializeField] private Button PassButton;
+    [SerializeField] private GameObject WaitingForOpponentUI;
     private static int playersReady = 0;
 
     public enum GameZone { Hand, MyDiscard, OppDiscard, Deck, Play, Null };
@@ -23,71 +25,67 @@ public class MouseControls : MonoBehaviour
     private void Start()
     {
         Cursor.lockState = CursorLockMode.Confined;
+
+        if (ReadyButton != null)
+            ReadyButton.onClick.AddListener(OnReadyClicked);
+
+        if (PassButton != null)
+            PassButton.onClick.AddListener(OnPassClicked);
     }
 
-    public void ReadyUp()
+    private void OnDestroy()
     {
-        if (button == null || m_player == null || GameStateManager.m_instance == null)
+        if (ReadyButton != null)
+            ReadyButton.onClick.RemoveListener(OnReadyClicked);
+
+        if (PassButton != null)
+            PassButton.onClick.RemoveListener(OnPassClicked);
+    }
+
+    public void OnReadyClicked()
+    {
+        if (ReadyButton == null || m_player == null || GameStateManager.m_instance == null)
             return;
 
-        if (button.GetComponentInChildren<Text>().text == "Pass")
-        {
-            if (m_player.HasMandatoryChoice())
-            {
-                MusicManager.m_instance.PlayClickError();
-                return;
-            }
-
-            MusicManager.m_instance.PlayClick();
-            button.gameObject.SetActive(false);
-            m_player.CancelDiscardCost();
-            m_player.CmdPassTheTurn();
-        }
-        else if (CountPlayers() == 2 && m_player && GameStateManager.m_instance.IsGameOver())
+        if (CountPlayers() == 2 && GameStateManager.m_instance.IsGameOver())
         {
             m_player.CmdSetOpposingReferences();
             MusicManager.m_instance.PlayClick();
+            return;
         }
-        else if(!GameStateManager.m_instance.IsGameOver() && m_player.GetHandCardCount() == 7 && !m_player.HasReadiedForRound)
+
+        if (!GameStateManager.m_instance.IsGameOver()
+            && m_player.GetHandCardCount() == 7
+            && !m_player.HasReadiedForRound)
         {
             MusicManager.m_instance.PlayClick();
             m_player.ReadyForRound();
         }
     }
 
-    // Update is called once per frame
-    void Update()
+    public void OnPassClicked()
     {
-        if (m_player && button != null)
-        {
+        if (PassButton == null || m_player == null || GameStateManager.m_instance == null)
+            return;
 
-        int count = m_player.GetHandCardCount();
+        if (m_player.HasMandatoryChoice() || GameStateManager.m_instance.IsHoldingForTurnHandoff)
+        {
+            MusicManager.m_instance.PlayClickError();
+            return;
+        }
 
-        if (CountPlayers() < 2)
-        {
-            ShowWaitingForOpponent();
-        }
-        else if (!button.interactable && GameStateManager.m_instance != null && GameStateManager.m_instance.IsGameOver())
-        {
-            ShowPressable("Ready Up");
-        }
-        else if(CountPlayers() == 2 && count >= 7 && GameStateManager.m_instance != null && GameStateManager.m_instance.GetCurrPhase() == GameStateManager.RoundPhase.RoundStart)
-        {
-            if (m_player.HasReadiedForRound)
-            {
-                ShowWaitingForOpponent();
-            }
-            else if (count > 7 || (m_player.IsInHandLimit() && m_player.IsHoldingACard()))
-            {
-                button.gameObject.SetActive(false);
-                m_player.BeginHandLimit();
-            }
-            else
-            {
-                m_player.EndHandLimit();
-                ShowPressable("Ready Up");
-            }
-        }
+        MusicManager.m_instance.PlayClick();
+        DisablePassButton();
+        m_player.CancelDiscardCost();
+        m_player.CmdPassTheTurn();
+    }
+
+    private void Update()
+    {
+        if (m_player == null)
+            return;
+
+        UpdateMatchButtons();
 
         if (playersReady >= 2)
         {
@@ -95,95 +93,118 @@ public class MouseControls : MonoBehaviour
             playersReady = 0;
         }
 
-            PointerEventData pointerData = new PointerEventData(EventSystem.current)
-            {
-                position = Input.mousePosition
-            };
+        PointerEventData pointerData = new PointerEventData(EventSystem.current)
+        {
+            position = Input.mousePosition
+        };
 
-            List<RaycastResult> results = new List<RaycastResult>();
-            EventSystem.current.RaycastAll(pointerData, results);
+        List<RaycastResult> results = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointerData, results);
 
-            ClickableInterface c = null;
+        ClickableInterface c = null;
 
-            if (PointerOver(m_player.GetMyArea() != null ? m_player.GetMyArea().transform : null))
+        if (PointerOver(m_player.GetMyArea() != null ? m_player.GetMyArea().transform : null))
+        {
+            currZone = GameZone.Play;
+        }
+        else if (PointerOver(m_player.GetDiscardPile()))
+        {
+            if (Input.GetAxis("Mouse ScrollWheel") > 0f)
+                m_player.GetDiscardPile().DisplayNext();
+            else if (Input.GetAxis("Mouse ScrollWheel") < 0f)
+                m_player.GetDiscardPile().DisplayPrevious();
+            currZone = GameZone.MyDiscard;
+        }
+        else if (PointerOver(m_player.GetOppDiscardPile()))
+        {
+            if (Input.GetAxis("Mouse ScrollWheel") > 0f)
+                m_player.GetOppDiscardPile().DisplayNext();
+            else if (Input.GetAxis("Mouse ScrollWheel") < 0f)
+                m_player.GetOppDiscardPile().DisplayPrevious();
+            currZone = GameZone.OppDiscard;
+        }
+        else if (PointerOver(m_player.GetMyDeck()))
+        {
+            currZone = GameZone.Deck;
+        }
+        else
+        {
+            currZone = GameZone.Null;
+        }
+
+        foreach (RaycastResult r in results)
+        {
+            c = r.gameObject.GetComponentInParent<ClickableInterface>();
+            if (c != null)
             {
-                currZone = GameZone.Play;
+                c.OnHighlighted();
+                break;
             }
-            else if (PointerOver(m_player.GetDiscardPile()))
+
+            m_player.HideHighlightedCard();
+        }
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            if (c != null)
             {
-                if (Input.GetAxis("Mouse ScrollWheel") > 0f)
-                {
-                    m_player.GetDiscardPile().DisplayNext();
-                }
-                else if (Input.GetAxis("Mouse ScrollWheel") < 0f)
-                {
-                    m_player.GetDiscardPile().DisplayPrevious();
-                }
-                currZone = GameZone.MyDiscard;
+                c.OnClick(currZone);
             }
-            else if (PointerOver(m_player.GetOppDiscardPile()))
-            {             
-                if (Input.GetAxis("Mouse ScrollWheel") > 0f)
-                {
-                    m_player.GetOppDiscardPile().DisplayNext();
-                }
-                else if (Input.GetAxis("Mouse ScrollWheel") < 0f)
-                {
-                    m_player.GetOppDiscardPile().DisplayPrevious();
-                }
-               
-                currZone = GameZone.OppDiscard;              
-            }
-            else if (PointerOver(m_player.GetMyDeck()))
+            else if (currZone == GameZone.Deck && m_player.CanDrawCards())
             {
-                currZone = GameZone.Deck;
+                m_player.GetMyDeck().DrawTopCard();
+            }
+        }
+        else if (Input.GetMouseButtonUp(0))
+        {
+            if (m_player.IsHoldingACard())
+            {
+                if (c == null)
+                    c = m_player.GetHeldCard().GetComponent<ClickableInterface>();
+
+                c.OnRelease(currZone);
+            }
+        }
+
+        if (m_player.IsHoldingACard())
+            m_player.GetHeldCard().transform.position = pointerData.position;
+    }
+
+    private void UpdateMatchButtons()
+    {
+        if (CountPlayers() < 2)
+        {
+            ShowWaitingForOpponent();
+            SetReadyButtonActive(false);
+            return;
+        }
+
+        HideWaitingForOpponent();
+
+        if (GameStateManager.m_instance != null && GameStateManager.m_instance.IsGameOver())
+        {
+            SetReadyButtonActive(true);
+            return;
+        }
+
+        if (GameStateManager.m_instance != null
+            && GameStateManager.m_instance.GetCurrPhase() == GameStateManager.RoundPhase.RoundStart
+            && m_player.GetHandCardCount() >= 7)
+        {
+            if (m_player.HasReadiedForRound)
+            {
+                ShowWaitingForOpponent();
+                SetReadyButtonActive(false);
+            }
+            else if (m_player.GetHandCardCount() > 7 || (m_player.IsInHandLimit() && m_player.IsHoldingACard()))
+            {
+                SetReadyButtonActive(false);
+                m_player.BeginHandLimit();
             }
             else
             {
-                currZone = GameZone.Null;
-            }
-
-            foreach (RaycastResult r in results)
-            {
-                c = r.gameObject.GetComponentInParent<ClickableInterface>();
-                if (c != null)
-                {
-                    c.OnHighlighted();
-                    break;
-                }
-                else
-                {
-                    m_player.HideHighlightedCard();
-                }
-            }
-
-            if (Input.GetMouseButtonDown(0))
-            {
-                if (c != null)
-                {
-                    c.OnClick(currZone);
-                }
-                else if (currZone == GameZone.Deck && m_player.CanDrawCards())
-                {
-                    m_player.GetMyDeck().DrawTopCard();
-                }
-            }
-            else if (Input.GetMouseButtonUp(0))
-            {
-                if (m_player.IsHoldingACard())
-                {
-                    if (c == null)
-                    {
-                        c = m_player.GetHeldCard().GetComponent<ClickableInterface>();
-                    }
-
-                    c.OnRelease(currZone);
-                }
-            }
-
-            if (m_player.IsHoldingACard())
-            {
-                m_player.GetHeldCard().transform.position = pointerData.position;
+                m_player.EndHandLimit();
+                SetReadyButtonActive(true);
             }
         }
     }
@@ -197,50 +218,46 @@ public class MouseControls : MonoBehaviour
     {
         m_player = null;
         playersReady = 0;
-
-        if (button == null)
-            return;
-
+        DisablePassButton();
+        SetReadyButtonActive(false);
         ShowWaitingForOpponent();
     }
 
     public void ShowWaitingForOpponent()
     {
-        if (button == null)
-            return;
-
-        Text label = button.GetComponentInChildren<Text>();
-        if (label != null)
-            label.text = "Waiting For Opponent...";
-
-        button.interactable = false;
-        button.gameObject.SetActive(true);
+        if (WaitingForOpponentUI != null)
+            WaitingForOpponentUI.SetActive(true);
     }
 
-    public void ShowPressable(string label)
+    public void HideWaitingForOpponent()
     {
-        if (button == null)
-            return;
-
-        Text text = button.GetComponentInChildren<Text>();
-        if (text != null)
-            text.text = label;
-
-        button.interactable = true;
-        if (button.targetGraphic != null)
-        {
-            Color color = button.targetGraphic.color;
-            color.a = 1f;
-            button.targetGraphic.color = color;
-        }
-
-        button.gameObject.SetActive(true);
+        if (WaitingForOpponentUI != null)
+            WaitingForOpponentUI.SetActive(false);
     }
 
     public void HideActionButton()
     {
-        if (button != null)
-            button.gameObject.SetActive(false);
+        SetReadyButtonActive(false);
+        DisablePassButton();
+        HideWaitingForOpponent();
+    }
+
+    public void EnablePassButton()
+    {
+        if (PassButton != null)
+            PassButton.gameObject.SetActive(true);
+    }
+
+    public void DisablePassButton()
+    {
+        if (PassButton != null)
+            PassButton.gameObject.SetActive(false);
+    }
+
+    private void SetReadyButtonActive(bool active)
+    {
+        if (ReadyButton != null)
+            ReadyButton.gameObject.SetActive(active);
     }
 
     static int CountPlayers()
@@ -258,17 +275,6 @@ public class MouseControls : MonoBehaviour
         playersReady++;
     }
 
-    public void EnablePassButton()
-    {
-        ShowPressable("Pass");
-    }
-
-    public void DisablePassButton()
-    {
-        button.GetComponentInChildren<Text>().text = "Pass";
-        button.gameObject.SetActive(false);
-    }
-
     public void CallSpendStar()
     {
         if (!m_player.CanPlayCards())
@@ -277,14 +283,14 @@ public class MouseControls : MonoBehaviour
             return;
         }
 
-        if(m_player.WasStarSpent())
+        if (m_player.WasStarSpent())
         {
-            if(m_player.UnspendStar())
+            if (m_player.UnspendStar())
                 m_player.GetMyInfo().SetYellowStar();
         }
         else
         {
-            if(m_player.SpendStar())
+            if (m_player.SpendStar())
                 m_player.GetMyInfo().SetGreyStar();
         }
     }

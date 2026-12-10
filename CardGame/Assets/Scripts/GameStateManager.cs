@@ -20,15 +20,33 @@ public class GameStateManager : MonoBehaviour
     private int m_comboIndex;
     private PlayerManagerScript m_comboDefender;
     private bool m_resolvingComboFail;
+
+    private bool m_handoffPending;
+    private PlayerManagerScript m_handoffActive;
+    private bool m_handoffAllowPass;
+    private bool m_handoffClearPlayArea;
+    private float m_handoffTimer;
+    [SerializeField] private float m_turnHandoffDelay = 0.35f;
+
     private readonly HashSet<PlayerManagerScript> m_players = new HashSet<PlayerManagerScript>();
 
     private void Awake()
     {
         if (m_instance == null)
-        {
             m_instance = this;
-        }
         DontDestroyOnLoad(gameObject);
+    }
+
+    private void Update()
+    {
+        if (!m_handoffPending)
+            return;
+
+        m_handoffTimer -= Time.deltaTime;
+        if (m_handoffTimer > 0f || IsAnyCombatAnimating())
+            return;
+
+        CompleteTurnHandoff();
     }
 
     public void SetAttackingPlayer(PlayerManagerScript i_attacker)
@@ -88,12 +106,14 @@ public class GameStateManager : MonoBehaviour
 
     public void EnablePassButton()
     {
-        m_controls.EnablePassButton();
+        if (m_controls != null)
+            m_controls.EnablePassButton();
     }
 
     public void DisablePassButton()
     {
-        m_controls.DisablePassButton();
+        if (m_controls != null)
+            m_controls.DisablePassButton();
     }
 
     public CardInstance GetLastPlayedCard()
@@ -118,8 +138,16 @@ public class GameStateManager : MonoBehaviour
         m_lastPlayedCard = null;
         m_choiceCard = null;
         m_choiceIsResponse = false;
+        m_handoffPending = false;
+        m_handoffActive = null;
+        m_handoffAllowPass = false;
+        m_handoffClearPlayArea = false;
+        m_handoffTimer = 0f;
         ClearCombo();
+        DisablePassButton();
     }
+
+    public bool IsHoldingForTurnHandoff => m_handoffPending;
 
     public bool HasActiveCombo()
     {
@@ -171,7 +199,6 @@ public class GameStateManager : MonoBehaviour
 
         m_resolvingComboFail = true;
 
-        // Clear daze once for the whole miss burst — not between each constituent hit.
         if (m_comboDefender != null && m_comboDefender.IsDazed())
         {
             m_comboDefender.SetIsDazed(false);
@@ -190,13 +217,11 @@ public class GameStateManager : MonoBehaviour
         }
         m_resolvingComboFail = false;
 
-        // If high hits filled the meter this miss, enter dazed after the combo (next attack is unrespondable).
         if (m_comboDefender != null)
             m_comboDefender.CommitDazeIfFull();
 
         FinishCombo();
         m_lastPlayedCard = null;
-        TryClearResolvedChain();
     }
 
     public void FinishCombo()
@@ -243,46 +268,103 @@ public class GameStateManager : MonoBehaviour
         }
 
         m_lastPlayedCard = next;
-        GiveComboDefenderPriority();
+        GivePriority(GetComboDefender(), true);
     }
 
-    public void TryClearResolvedChain()
+    public PlayerManagerScript GetComboDefender()
     {
-        if (m_lastPlayedCard != null || HasActiveCombo())
-            return;
-
-        if (NetworkClient.localPlayer == null)
-            return;
-
-        PlayerManagerScript local = NetworkClient.localPlayer.GetComponent<PlayerManagerScript>();
-        if (local != null)
-            local.CmdClearMyPlayArea();
+        return m_comboDefender;
     }
 
-    public void GiveComboDefenderPriority()
+    /// <summary>
+    /// Hands the turn to activePlayer after combat animations finish.
+    /// Clears the play area when the chain is fully resolved.
+    /// </summary>
+    public void GivePriority(PlayerManagerScript activePlayer, bool allowPass)
     {
-        if (m_comboDefender == null)
-            return;
+        bool clearPlayArea = m_lastPlayedCard == null && !HasActiveCombo();
 
-        PlayerManagerScript attacker = m_comboDefender.GetOppPlayer();
-        if (attacker != null)
+        m_handoffPending = true;
+        m_handoffActive = activePlayer;
+        m_handoffAllowPass = allowPass;
+        m_handoffClearPlayArea = clearPlayArea;
+        m_handoffTimer = clearPlayArea ? Mathf.Max(0.01f, m_turnHandoffDelay) : 0f;
+
+        DisablePassButton();
+
+        foreach (PlayerManagerScript player in m_players)
         {
-            attacker.SetCanPlayCards(false);
-            attacker.SetAllUnplayable();
-            if (attacker.GetMyInfo() != null)
-                attacker.GetMyInfo().SetUnselected();
+            if (player == null)
+                continue;
+            player.SetCanPlayCards(false);
+            player.SetAllUnplayable();
+        }
+    }
+
+    private void CompleteTurnHandoff()
+    {
+        PlayerManagerScript active = m_handoffActive;
+        bool allowPass = m_handoffAllowPass;
+        bool clearPlayArea = m_handoffClearPlayArea;
+
+        m_handoffPending = false;
+        m_handoffActive = null;
+        m_handoffAllowPass = false;
+        m_handoffClearPlayArea = false;
+        m_handoffTimer = 0f;
+
+        if (clearPlayArea && NetworkClient.localPlayer != null)
+        {
+            PlayerManagerScript local = NetworkClient.localPlayer.GetComponent<PlayerManagerScript>();
+            if (local != null)
+                local.CmdClearMyPlayArea();
         }
 
-        m_comboDefender.SetCanPlayCards(true);
-        m_comboDefender.SetAllUnplayable();
-        m_comboDefender.UpdatePlayable();
-        if (m_comboDefender.GetMyInfo() != null)
-            m_comboDefender.GetMyInfo().SetSelected();
+        ApplyPriority(active, allowPass);
+    }
 
-        if (m_comboDefender.isOwned)
+    private void ApplyPriority(PlayerManagerScript activePlayer, bool allowPass)
+    {
+        foreach (PlayerManagerScript player in m_players)
+        {
+            if (player == null)
+                continue;
+
+            bool isActive = player == activePlayer;
+            player.SetCanPlayCards(isActive);
+            player.SetAllUnplayable();
+
+            if (player.GetMyInfo() != null)
+            {
+                if (isActive)
+                    player.GetMyInfo().SetSelected();
+                else
+                    player.GetMyInfo().SetUnselected();
+            }
+
+            if (isActive)
+                player.UpdatePlayable();
+        }
+
+        if (allowPass && activePlayer != null && activePlayer.isOwned)
             EnablePassButton();
         else
             DisablePassButton();
+    }
+
+    private bool IsAnyCombatAnimating()
+    {
+        foreach (PlayerManagerScript player in m_players)
+        {
+            if (player == null)
+                continue;
+
+            PlayerInfo info = player.GetMyInfo();
+            if (info != null && info.IsCombatAnimating)
+                return true;
+        }
+
+        return false;
     }
 
     private void ClearCombo()
@@ -361,5 +443,4 @@ public class GameStateManager : MonoBehaviour
 
         return count == 1 ? opponent : null;
     }
-
 }

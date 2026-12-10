@@ -9,6 +9,9 @@ public class PlayerHandManager : MonoBehaviour
         if (m_myHand == null || player == null || GameStateManager.m_instance == null)
             return;
 
+        if (GameStateManager.m_instance.IsHoldingForTurnHandoff)
+            return;
+
         CardInstance lastPlayedCard = GameStateManager.m_instance.GetLastPlayedCard();
         bool pendingAttack = lastPlayedCard != null
             && (lastPlayedCard.Color == CardColor.Blue || lastPlayedCard.Color == CardColor.Yellow);

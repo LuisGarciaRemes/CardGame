@@ -383,7 +383,7 @@ public class PlayerManagerScript : NetworkBehaviour
             return;
 
         GameStateManager.m_instance.SetLastPlayedCard(current);
-        GameStateManager.m_instance.GiveComboDefenderPriority();
+        GameStateManager.m_instance.GivePriority(GameStateManager.m_instance.GetComboDefender(), true);
     }
 
     [Command]
@@ -1452,6 +1452,9 @@ public class PlayerManagerScript : NetworkBehaviour
 
     public bool CanPlayCards()
     {
+        if (GameStateManager.m_instance != null && GameStateManager.m_instance.IsHoldingForTurnHandoff)
+            return false;
+
         return m_canPlay;
     }
 
@@ -1557,7 +1560,7 @@ public class PlayerManagerScript : NetworkBehaviour
     [ClientRpc]
     public void RpcPassTheTurn()
     {
-        if (m_oppPlayer == null || m_myInfo == null || m_oppPlayer.GetMyInfo() == null || GameStateManager.m_instance == null)
+        if (m_oppPlayer == null || GameStateManager.m_instance == null)
         {
             Debug.LogError("Cannot pass the turn before both players are wired up.");
             return;
@@ -1580,39 +1583,18 @@ public class PlayerManagerScript : NetworkBehaviour
             lastPlayed.NoResponse();
         }
 
+        m_spentStar = false;
+
         if (GameStateManager.m_instance.HasActiveCombo())
         {
-            m_spentStar = false;
+            GameStateManager.m_instance.GivePriority(GameStateManager.m_instance.GetComboDefender(), true);
             return;
         }
 
-        if(this == GameStateManager.m_instance.GetAttackingPlayer())
-        {
+        if (this == GameStateManager.m_instance.GetAttackingPlayer())
             GameStateManager.m_instance.SwapAttackingPlayer();
-        }
 
-        //Because a card instance will always have the localPlayer as its player reference.
-        if (isOwned)
-        {
-            SetAllUnplayable();
-
-            SetCanPlayCards(false);
-            GetOppPlayer().SetCanPlayCards(true);
-            m_myInfo.SetUnselected();
-            GetOppPlayer().m_myInfo.SetSelected();
-            m_spentStar = false;
-        }
-        else
-        {
-            GetOppPlayer().UpdatePlayable();
-
-            SetCanPlayCards(false);
-            GetOppPlayer().SetCanPlayCards(true);
-            GameStateManager.m_instance.EnablePassButton();
-            m_myInfo.SetUnselected();
-            GetOppPlayer().m_myInfo.SetSelected();
-            m_spentStar = false;
-        }
+        GameStateManager.m_instance.GivePriority(GetOppPlayer(), true);
     }
 
     public void UpdatePlayable()

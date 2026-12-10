@@ -124,6 +124,8 @@ public class PlayerInfo : MonoBehaviour
         m_shouldFlash = true;
     }
 
+    public bool IsCombatAnimating => m_shouldPunch || m_shouldGainHealth;
+
     public void PlayUnblockedPunchAnimation(int i_val)
     {
         RestoreCombatPose();

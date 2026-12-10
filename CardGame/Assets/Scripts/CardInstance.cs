@@ -344,10 +344,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         GameStateManager.m_instance.SetLastPlayedCard(card);
 
         if (card == null)
-        {
             GameStateManager.m_instance.TryResumeCombo();
-            GameStateManager.m_instance.TryClearResolvedChain();
-        }
     }
 
     public void Response()
@@ -386,19 +383,8 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             ApplyUnansweredHit();
             SetLastPlayedCard(null);
 
-            if (responder == null || waiting == null)
-                return;
-
-            waiting.SetCanPlayCards(false);
-            waiting.SetAllUnplayable();
-            if (waiting.GetMyInfo() != null)
-                waiting.GetMyInfo().SetUnselected();
-
-            responder.SetCanPlayCards(true);
-            responder.SetAllUnplayable();
-            responder.UpdatePlayable();
-            if (responder.GetMyInfo() != null)
-                responder.GetMyInfo().SetSelected();
+            if (responder != null)
+                GameStateManager.m_instance.GivePriority(responder, false);
             return;
         }
 
@@ -413,7 +399,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
                 GameStateManager.m_instance.SwapAttackingPlayer();
                 CardInstance next = GameStateManager.m_instance.GetCurrentComboPart();
                 SetLastPlayedCard(next);
-                GameStateManager.m_instance.GiveComboDefenderPriority();
+                GameStateManager.m_instance.GivePriority(GameStateManager.m_instance.GetComboDefender(), true);
                 return;
             }
 
@@ -424,31 +410,10 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             if (keepsPriority && !counterEndsCombo)
                 GameStateManager.m_instance.SwapAttackingPlayer();
 
-            if (responder == null || waiting == null)
-                return;
-
             if (keepsPriority && !counterEndsCombo)
-            {
-                responder.SetCanPlayCards(false);
-                responder.SetAllUnplayable();
-                if (responder.GetMyInfo() != null)
-                    responder.GetMyInfo().SetUnselected();
-
-                waiting.SetCanPlayCards(true);
-                waiting.SetAllUnplayable();
-                waiting.UpdatePlayable();
-                if (waiting.GetMyInfo() != null)
-                    waiting.GetMyInfo().SetSelected();
-                GameStateManager.m_instance.DisablePassButton();
-            }
-            else
-            {
-                waiting.SetCanPlayCards(false);
-                waiting.SetAllUnplayable();
-                responder.SetCanPlayCards(true);
-                responder.SetAllUnplayable();
-                responder.UpdatePlayable();
-            }
+                GameStateManager.m_instance.GivePriority(waiting, false);
+            else if (responder != null)
+                GameStateManager.m_instance.GivePriority(responder, false);
             return;
         }
 
@@ -457,24 +422,8 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             GameStateManager.m_instance.AdvanceComboAfterAnswer();
             SetLastPlayedCard(this);
 
-            if (responder == null || waiting == null)
-                return;
-
-            responder.SetCanPlayCards(false);
-            responder.SetAllUnplayable();
-            if (responder.GetMyInfo() != null)
-                responder.GetMyInfo().SetUnselected();
-
-            waiting.SetCanPlayCards(true);
-            waiting.SetAllUnplayable();
-            waiting.UpdatePlayable();
-            if (waiting.GetMyInfo() != null)
-                waiting.GetMyInfo().SetSelected();
-
-            if (isOwned)
-                GameStateManager.m_instance.DisablePassButton();
-            else
-                GameStateManager.m_instance.EnablePassButton();
+            if (waiting != null)
+                GameStateManager.m_instance.GivePriority(waiting, true);
             return;
         }
 
@@ -486,48 +435,19 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         if (keepsPriority)
             GameStateManager.m_instance.SwapAttackingPlayer();
 
-        if (responder == null || waiting == null)
-            return;
-
         if (blueAnswer)
         {
-            responder.SetCanPlayCards(false);
-            responder.SetAllUnplayable();
-            if (responder.GetMyInfo() != null)
-                responder.GetMyInfo().SetUnselected();
-
-            waiting.SetCanPlayCards(true);
-            waiting.SetAllUnplayable();
-            waiting.UpdatePlayable();
-            if (waiting.GetMyInfo() != null)
-                waiting.GetMyInfo().SetSelected();
-
-            if (isOwned)
-                GameStateManager.m_instance.DisablePassButton();
-            else
-                GameStateManager.m_instance.EnablePassButton();
+            if (waiting != null)
+                GameStateManager.m_instance.GivePriority(waiting, true);
         }
         else if (keepsPriority)
         {
-            responder.SetCanPlayCards(false);
-            responder.SetAllUnplayable();
-            if (responder.GetMyInfo() != null)
-                responder.GetMyInfo().SetUnselected();
-
-            waiting.SetCanPlayCards(true);
-            waiting.SetAllUnplayable();
-            waiting.UpdatePlayable();
-            if (waiting.GetMyInfo() != null)
-                waiting.GetMyInfo().SetSelected();
-            GameStateManager.m_instance.DisablePassButton();
+            if (waiting != null)
+                GameStateManager.m_instance.GivePriority(waiting, false);
         }
-        else
+        else if (responder != null)
         {
-            waiting.SetCanPlayCards(false);
-            waiting.SetAllUnplayable();
-            responder.SetCanPlayCards(true);
-            responder.SetAllUnplayable();
-            responder.UpdatePlayable();
+            GameStateManager.m_instance.GivePriority(responder, false);
         }
     }
 
@@ -590,29 +510,9 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         if (opponent == null)
             return;
 
-        //Because a card instance will always have the localPlayer as its player reference.
-        if (isOwned)
-        {
-            m_player.SetCanPlayCards(false);
-            m_player.SetAllUnplayable();
-            opponent.SetCanPlayCards(true);
-            if (m_player.GetMyInfo() != null)
-                m_player.GetMyInfo().SetUnselected();
-            if (opponent.GetMyInfo() != null)
-                opponent.GetMyInfo().SetSelected();
-            GameStateManager.m_instance.DisablePassButton();        
-        }
-        else
-        {
-            m_player.SetCanPlayCards(true);
-            m_player.UpdatePlayable();
-            opponent.SetCanPlayCards(false);
-            if (m_player.GetMyInfo() != null)
-                m_player.GetMyInfo().SetSelected();
-            if (opponent.GetMyInfo() != null)
-                opponent.GetMyInfo().SetUnselected();
-            GameStateManager.m_instance.EnablePassButton();
-        }
+        // CardInstance.Player is always the local player; the defender needs to answer this attack.
+        PlayerManagerScript defender = isOwned ? opponent : m_player;
+        GameStateManager.m_instance.GivePriority(defender, true);
     }
 
     private void EnsureLocalPlayer()
