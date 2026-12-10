@@ -9,6 +9,7 @@ public class HudManager : MonoBehaviour
     [SerializeField] private CardUI m_highlightedCard;
     [SerializeField] private CharSelect m_characterSelect;
     [SerializeField] private MouseControls m_controls;
+    [SerializeField] private SelectHeightAndSideUI m_selectHeightAndSideUI;
 
     private void Awake()
     {
@@ -32,6 +33,7 @@ public class HudManager : MonoBehaviour
     public CardUI HighlightedCard => BoardManager.Activate(m_highlightedCard);
     public CharSelect CharacterSelect => m_characterSelect;
     public MouseControls Controls => m_controls;
+    public SelectHeightAndSideUI SelectHeightAndSide => m_selectHeightAndSideUI;
 
     public void PrepareForNewMatch(bool clearSpawnedPieces)
     {
@@ -46,6 +48,9 @@ public class HudManager : MonoBehaviour
 
         if (m_highlightedCard != null)
             m_highlightedCard.gameObject.SetActive(false);
+
+        if (m_selectHeightAndSideUI != null)
+            m_selectHeightAndSideUI.Hide();
 
         SetCharacterSelectVisible(true);
 

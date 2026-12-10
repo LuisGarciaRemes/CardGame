@@ -20,6 +20,7 @@ public class PlayerManagerScript : NetworkBehaviour
     private CardColor m_requiredColor;
     private bool m_mandatoryChoice = false;
     private CardInstance m_pendingDiscardCost;
+    private CardInstance m_pendingFacingChoice;
     private bool m_canDraw = false;
     private bool m_canPlay = false;
     private bool m_isDazed = false;
@@ -89,6 +90,7 @@ public class PlayerManagerScript : NetworkBehaviour
         m_oppDeck = null;
         m_oppDiscard = null;
         ClearPileChoice();
+        m_pendingFacingChoice = null;
 
         DestroySpawnedCards(connectionToClient);
 
@@ -121,6 +123,9 @@ public class PlayerManagerScript : NetworkBehaviour
         m_oppDeck = null;
         m_oppDiscard = null;
         ClearPileChoice();
+        m_pendingFacingChoice = null;
+        if (HudManager.Instance != null && HudManager.Instance.SelectHeightAndSide != null)
+            HudManager.Instance.SelectHeightAndSide.Hide();
 
         if (m_myDeck != null && deckOrder != null && deckOrder.Length > 0)
         {
@@ -1129,11 +1134,8 @@ public class PlayerManagerScript : NetworkBehaviour
             GameStateManager.m_instance.FinishCombo();
         }
 
-        if (pending != null)
-        {
-            pending.gameObject.SetActive(true);
-            CmdReturnPlayedCardToHand(pending.gameObject);
-        }
+        pending.gameObject.SetActive(true);
+        CmdReturnPlayedCardToHand(pending.gameObject);
 
         if (WasStarSpent())
             UnspendStar();
@@ -1190,8 +1192,7 @@ public class PlayerManagerScript : NetworkBehaviour
             CardInstance pending = m_pendingDiscardCost;
             m_pendingDiscardCost = null;
             ClearPileChoice();
-            if (pending != null)
-                pending.CmdPlayCard();
+            pending.RequestPlay();
             return;
         }
 
@@ -1239,7 +1240,65 @@ public class PlayerManagerScript : NetworkBehaviour
 
         card.SetCardState(CardInstance.CardState.InPlay);
         CmdMoveCardToPlay(card.gameObject);
-        card.CmdPlayCard();
+        card.RequestPlay();
+    }
+
+    public bool HasPendingFacingChoice()
+    {
+        return m_pendingFacingChoice != null;
+    }
+
+    public void BeginFacingChoice(CardInstance card)
+    {
+        if (card == null)
+            return;
+
+        m_pendingFacingChoice = card;
+        SetCanPlayCards(false);
+        SetAllUnplayable();
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.DisablePassButton();
+
+        SelectHeightAndSideUI ui = HudManager.Instance != null ? HudManager.Instance.SelectHeightAndSide : null;
+        if (ui == null)
+        {
+            Debug.LogError("SelectHeightAndSideUI is missing.");
+            CancelFacingChoice();
+            return;
+        }
+
+        ui.DisplayUI(OnFacingChosen);
+    }
+
+    public void CancelFacingChoice()
+    {
+        if (m_pendingFacingChoice == null)
+            return;
+
+        CardInstance pending = m_pendingFacingChoice;
+        m_pendingFacingChoice = null;
+
+        if (HudManager.Instance != null && HudManager.Instance.SelectHeightAndSide != null)
+            HudManager.Instance.SelectHeightAndSide.Hide();
+
+        pending.gameObject.SetActive(true);
+        CmdReturnPlayedCardToHand(pending.gameObject);
+
+        if (WasStarSpent())
+            UnspendStar();
+
+        SetCanPlayCards(true);
+        UpdatePlayable();
+    }
+
+    private void OnFacingChosen(CardHeight height, CardSide side)
+    {
+        CardInstance pending = m_pendingFacingChoice;
+        m_pendingFacingChoice = null;
+        if (pending == null)
+            return;
+
+        pending.CmdPlayCard(height, side);
     }
 
     [Command]

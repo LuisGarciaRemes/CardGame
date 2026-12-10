@@ -127,7 +127,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
                         m_player.CancelDiscardCost();
                         m_currState = CardState.InPlay;
                         m_player.CmdSetInPlay();
-                        CmdPlayCard();
+                        RequestPlay();
                     }
                 }
                 else
@@ -154,12 +154,31 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             else
             {
                 if (m_player.IsPendingDiscardCost(this))
+                {
                     m_player.CancelDiscardCost();
-
-                m_currState = CardState.InHand;
-                m_player.CmdSetInHand();              
+                }
+                else if (m_player.HasPendingFacingChoice())
+                {
+                    m_player.CancelFacingChoice();
+                }
+                else
+                {
+                    m_currState = CardState.InHand;
+                    m_player.CmdSetInHand();
+                }
             }
         }
+    }
+
+    public void RequestPlay()
+    {
+        if (m_card != null && CardSymbolRules.NeedsChosenFacing(m_card.symbol))
+        {
+            m_player.BeginFacingChoice(this);
+            return;
+        }
+
+        CmdPlayCard(m_cardHeight, m_cardSide);
     }
 
     public void FlipCard(bool isFlipped)
@@ -194,12 +213,15 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     }
 
     [Command]
-    public void CmdPlayCard()
+    public void CmdPlayCard(CardHeight height, CardSide side)
     {
-        CardHeight height = m_cardHeight;
-        CardSide side = m_cardSide;
-        if (m_card != null && CardSymbolRules.NeedsRandomFacing(m_card.symbol))
-            CardSymbolRules.RollRandomFacing(out height, out side);
+        if (m_card != null)
+        {
+            if (CardSymbolRules.NeedsRandomFacing(m_card.symbol))
+                CardSymbolRules.RollRandomFacing(out height, out side);
+            else if (!CardSymbolRules.NeedsChosenFacing(m_card.symbol))
+                CardSymbolRules.Describe(m_card.symbol, out _, out height, out side);
+        }
 
         RpcPlayCard(height, side);
     }
@@ -227,11 +249,8 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         //Set outline color based on whether the card was powered up or not
         transform.GetComponent<CardUI>().SetOutlineColor(m_starSpent && CanSpendStar ? CardUI.CardOutline.PoweredUp : CardUI.CardOutline.NotSelectable);
 
-        if (m_card != null && CardSymbolRules.NeedsRandomFacing(m_card.symbol))
-        {
-            m_cardHeight = resolvedHeight;
-            m_cardSide = resolvedSide;
-        }
+        m_cardHeight = resolvedHeight;
+        m_cardSide = resolvedSide;
 
         if (IsCombo)
         {
