@@ -384,7 +384,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             SetLastPlayedCard(null);
 
             if (responder != null)
-                GameStateManager.m_instance.GivePriority(responder, false);
+                GameStateManager.m_instance.GivePriority(responder);
             return;
         }
 
@@ -399,7 +399,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
                 GameStateManager.m_instance.SwapAttackingPlayer();
                 CardInstance next = GameStateManager.m_instance.GetCurrentComboPart();
                 SetLastPlayedCard(next);
-                GameStateManager.m_instance.GivePriority(GameStateManager.m_instance.GetComboDefender(), true);
+                GameStateManager.m_instance.GivePriority(GameStateManager.m_instance.GetComboDefender());
                 return;
             }
 
@@ -411,9 +411,9 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
                 GameStateManager.m_instance.SwapAttackingPlayer();
 
             if (keepsPriority && !counterEndsCombo)
-                GameStateManager.m_instance.GivePriority(waiting, false);
+                GameStateManager.m_instance.GivePriority(waiting);
             else if (responder != null)
-                GameStateManager.m_instance.GivePriority(responder, false);
+                GameStateManager.m_instance.GivePriority(responder);
             return;
         }
 
@@ -423,7 +423,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             SetLastPlayedCard(this);
 
             if (waiting != null)
-                GameStateManager.m_instance.GivePriority(waiting, true);
+                GameStateManager.m_instance.GivePriority(waiting);
             return;
         }
 
@@ -438,16 +438,16 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         if (blueAnswer)
         {
             if (waiting != null)
-                GameStateManager.m_instance.GivePriority(waiting, true);
+                GameStateManager.m_instance.GivePriority(waiting);
         }
         else if (keepsPriority)
         {
             if (waiting != null)
-                GameStateManager.m_instance.GivePriority(waiting, false);
+                GameStateManager.m_instance.GivePriority(waiting);
         }
         else if (responder != null)
         {
-            GameStateManager.m_instance.GivePriority(responder, false);
+            GameStateManager.m_instance.GivePriority(responder);
         }
     }
 
@@ -462,7 +462,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             {
                 target.SetIsDazed(false);
                 if (target.GetMyInfo() != null)
-                    target.GetMyInfo().SetDazeStars(false);
+                    target.GetMyInfo().Animator.SetDazeStars(false);
             }
 
             if (target != null)
@@ -478,7 +478,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             {
                 m_player.SetIsDazed(false);
                 if (m_player.GetMyInfo() != null)
-                    m_player.GetMyInfo().SetDazeStars(false);
+                    m_player.GetMyInfo().Animator.SetDazeStars(false);
             }
 
             m_player.TakeDamage(Damage);
@@ -512,7 +512,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
         // CardInstance.Player is always the local player; the defender needs to answer this attack.
         PlayerManagerScript defender = isOwned ? opponent : m_player;
-        GameStateManager.m_instance.GivePriority(defender, true);
+        GameStateManager.m_instance.GivePriority(defender);
     }
 
     private void EnsureLocalPlayer()

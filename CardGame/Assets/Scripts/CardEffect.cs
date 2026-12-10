@@ -29,6 +29,9 @@ public class CardEffect : ScriptableObject
         PlayerManagerScript owner = card.IsOwner ? card.Player : Opponent(card);
         PlayerManagerScript opponent = card.IsOwner ? Opponent(card) : card.Player;
 
+        if (card.Color == CardColor.Yellow)
+            owner.Taunt();
+
         switch (card.StarValue)
         {
             case StarValue.Gray:

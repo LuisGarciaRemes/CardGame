@@ -383,7 +383,7 @@ public class PlayerManagerScript : NetworkBehaviour
             return;
 
         GameStateManager.m_instance.SetLastPlayedCard(current);
-        GameStateManager.m_instance.GivePriority(GameStateManager.m_instance.GetComboDefender(), true);
+        GameStateManager.m_instance.GivePriority(GameStateManager.m_instance.GetComboDefender());
     }
 
     [Command]
@@ -852,24 +852,18 @@ public class PlayerManagerScript : NetworkBehaviour
 
         local.EndHandLimit();
 
-        if (local == GameStateManager.m_instance.GetAttackingPlayer())
+        PlayerManagerScript attacker = GameStateManager.m_instance.GetAttackingPlayer();
+
+        if (local == attacker)
         {
             if (MusicManager.m_instance != null)
             {
                 MusicManager.m_instance.PlayFight();
                 MusicManager.m_instance.PlayBell();
             }
+        }
 
-            local.SetCanPlayCards(true);
-            local.UpdatePlayable();
-            local.CmdSetInitialMarkers();
-            GameStateManager.m_instance.EnablePassButton();
-        }
-        else
-        {
-            local.SetCanPlayCards(false);
-            local.SetAllUnplayable();
-        }
+        GameStateManager.m_instance.GivePriority(attacker);
     }
 
     private void UpdateCharStats()
@@ -889,7 +883,7 @@ public class PlayerManagerScript : NetworkBehaviour
 
         if (amount > 0.0f)
         {
-            m_myInfo.PlayUnblockedPunchAnimation(m_health[m_currHealthIndex]);
+            m_myInfo.Animator.PlayUnblockedPunch(m_health[m_currHealthIndex]);
         }
 
         if(m_health[m_currHealthIndex] <= 0)
@@ -900,12 +894,17 @@ public class PlayerManagerScript : NetworkBehaviour
 
     public void BlockDamage()
     {
-        m_myInfo.PlayBlockedPunchAnimation();
+        m_myInfo.Animator.PlayBlockedPunch();
     }
 
     public void DodgeDamage()
     {
-        m_myInfo.PlayDodgeAnimation();
+        m_myInfo.Animator.PlayDodge();
+    }
+
+    public void Taunt()
+    {
+        m_myInfo.Animator.PlayTaunt();
     }
 
     public void GainHealth(int amount)
@@ -915,7 +914,7 @@ public class PlayerManagerScript : NetworkBehaviour
 
         if (amount > 0.0f)
         {
-            m_myInfo.PlayHealthGainAnimation(m_health[m_currHealthIndex]);
+            m_myInfo.Animator.PlayHealthGain(m_health[m_currHealthIndex]);
         }
     }
 
@@ -967,7 +966,7 @@ public class PlayerManagerScript : NetworkBehaviour
         m_isDazed = true;
         if (m_myInfo != null)
         {
-            m_myInfo.SetDazeStars(true);
+            m_myInfo.Animator.SetDazeStars(true);
             m_myInfo.UpdateDazeCurr(m_currDaze);
         }
     }
@@ -979,7 +978,7 @@ public class PlayerManagerScript : NetworkBehaviour
 
         m_isDazed = false;
         if (m_myInfo != null)
-            m_myInfo.SetDazeStars(false);
+            m_myInfo.Animator.SetDazeStars(false);
     }
 
     public void RemoveDaze(int amount)
@@ -1539,25 +1538,6 @@ public class PlayerManagerScript : NetworkBehaviour
         RpcPassTheTurn();
     }
 
-    [Command]
-    public void CmdSetInitialMarkers()
-    {
-        RpcSetInitialMarkers();
-    }
-
-    [ClientRpc]
-    public void RpcSetInitialMarkers()
-    {
-        if (m_myInfo == null || m_oppPlayer == null || m_oppPlayer.GetMyInfo() == null)
-        {
-            Debug.LogError("Cannot set turn markers before both players are wired up.");
-            return;
-        }
-
-        m_myInfo.SetSelected();
-        m_oppPlayer.GetMyInfo().SetUnselected();
-    }
-
     [ClientRpc]
     public void RpcPassTheTurn()
     {
@@ -1588,14 +1568,14 @@ public class PlayerManagerScript : NetworkBehaviour
 
         if (GameStateManager.m_instance.HasActiveCombo())
         {
-            GameStateManager.m_instance.GivePriority(GameStateManager.m_instance.GetComboDefender(), true);
+            GameStateManager.m_instance.GivePriority(GameStateManager.m_instance.GetComboDefender());
             return;
         }
 
         if (this == GameStateManager.m_instance.GetAttackingPlayer())
             GameStateManager.m_instance.SwapAttackingPlayer();
 
-        GameStateManager.m_instance.GivePriority(GetOppPlayer(), true);
+        GameStateManager.m_instance.GivePriority(GetOppPlayer());
     }
 
     public void UpdatePlayable()
@@ -1708,12 +1688,12 @@ public class PlayerManagerScript : NetworkBehaviour
             if (m_currStar > previous)
             {
                 MusicManager.m_instance.PlayGainStar();
-                m_myInfo.PlayEnlarge();
+                m_myInfo.Animator.PlayStarGain();
             }
             else
             {
                 MusicManager.m_instance.PlayLoseStar();
-                m_myInfo.PlayShrink();
+                m_myInfo.Animator.PlayStarLoss();
             }
         }
 

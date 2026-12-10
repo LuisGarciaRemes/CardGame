@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+﻿﻿﻿﻿using System.Collections.Generic;
 using UnityEngine;
 using Mirror;
 
@@ -23,7 +23,6 @@ public class GameStateManager : MonoBehaviour
 
     private bool m_handoffPending;
     private PlayerManagerScript m_handoffActive;
-    private bool m_handoffAllowPass;
     private bool m_handoffClearPlayArea;
     private float m_handoffTimer;
     [SerializeField] private float m_turnHandoffDelay = 0.35f;
@@ -140,7 +139,6 @@ public class GameStateManager : MonoBehaviour
         m_choiceIsResponse = false;
         m_handoffPending = false;
         m_handoffActive = null;
-        m_handoffAllowPass = false;
         m_handoffClearPlayArea = false;
         m_handoffTimer = 0f;
         ClearCombo();
@@ -203,7 +201,7 @@ public class GameStateManager : MonoBehaviour
         {
             m_comboDefender.SetIsDazed(false);
             if (m_comboDefender.GetMyInfo() != null)
-                m_comboDefender.GetMyInfo().SetDazeStars(false);
+                m_comboDefender.GetMyInfo().Animator.SetDazeStars(false);
         }
 
         for (int i = m_comboIndex; i < m_comboParts.Count; i++)
@@ -268,7 +266,7 @@ public class GameStateManager : MonoBehaviour
         }
 
         m_lastPlayedCard = next;
-        GivePriority(GetComboDefender(), true);
+        GivePriority(GetComboDefender());
     }
 
     public PlayerManagerScript GetComboDefender()
@@ -280,13 +278,12 @@ public class GameStateManager : MonoBehaviour
     /// Hands the turn to activePlayer after combat animations finish.
     /// Clears the play area when the chain is fully resolved.
     /// </summary>
-    public void GivePriority(PlayerManagerScript activePlayer, bool allowPass)
+    public void GivePriority(PlayerManagerScript activePlayer)
     {
         bool clearPlayArea = m_lastPlayedCard == null && !HasActiveCombo();
 
         m_handoffPending = true;
         m_handoffActive = activePlayer;
-        m_handoffAllowPass = allowPass;
         m_handoffClearPlayArea = clearPlayArea;
         m_handoffTimer = clearPlayArea ? Mathf.Max(0.01f, m_turnHandoffDelay) : 0f;
 
@@ -304,12 +301,10 @@ public class GameStateManager : MonoBehaviour
     private void CompleteTurnHandoff()
     {
         PlayerManagerScript active = m_handoffActive;
-        bool allowPass = m_handoffAllowPass;
         bool clearPlayArea = m_handoffClearPlayArea;
 
         m_handoffPending = false;
         m_handoffActive = null;
-        m_handoffAllowPass = false;
         m_handoffClearPlayArea = false;
         m_handoffTimer = 0f;
 
@@ -320,10 +315,10 @@ public class GameStateManager : MonoBehaviour
                 local.CmdClearMyPlayArea();
         }
 
-        ApplyPriority(active, allowPass);
+        ApplyPriority(active);
     }
 
-    private void ApplyPriority(PlayerManagerScript activePlayer, bool allowPass)
+    private void ApplyPriority(PlayerManagerScript activePlayer)
     {
         foreach (PlayerManagerScript player in m_players)
         {
@@ -346,7 +341,7 @@ public class GameStateManager : MonoBehaviour
                 player.UpdatePlayable();
         }
 
-        if (allowPass && activePlayer != null && activePlayer.isOwned)
+        if (activePlayer != null && activePlayer.isOwned)
             EnablePassButton();
         else
             DisablePassButton();
