@@ -10,6 +10,7 @@ public class ChocoBarEffect : CardEffect
     public override void WithResponse(CardInstance card)
     {
         Debug.Log("Choco Bar with response");
+        base.WithResponse(card);
     }
 
     public override void NoResponse(CardInstance card)

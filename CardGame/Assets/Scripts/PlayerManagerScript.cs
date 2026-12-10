@@ -938,18 +938,42 @@ public class PlayerManagerScript : NetworkBehaviour
         return order;
     }
 
-    public  void AddDaze(int amount)
+    public void AddDaze(int amount, bool deferDazedState = false)
     {
-        m_currDaze += amount;
+        if (amount <= 0 || m_maxDaze <= 0)
+            return;
 
-        if(m_currDaze >= m_maxDaze)
+        m_currDaze = Math.Min(m_currDaze + amount, m_maxDaze);
+
+        if (m_myInfo != null)
+            m_myInfo.UpdateDazeCurr(m_currDaze);
+
+        if (!deferDazedState)
+            CommitDazeIfFull();
+    }
+
+    public void CommitDazeIfFull()
+    {
+        if (m_maxDaze <= 0 || m_currDaze < m_maxDaze)
+            return;
+
+        m_currDaze = 0;
+        m_isDazed = true;
+        if (m_myInfo != null)
         {
-            m_currDaze = 0;
-            m_isDazed = true;
             m_myInfo.SetDazeStars(true);
+            m_myInfo.UpdateDazeCurr(m_currDaze);
         }
+    }
 
-        m_myInfo.UpdateDazeCurr(m_currDaze);
+    public void ClearDazeState()
+    {
+        if (!m_isDazed)
+            return;
+
+        m_isDazed = false;
+        if (m_myInfo != null)
+            m_myInfo.SetDazeStars(false);
     }
 
     public void RemoveDaze(int amount)
@@ -1537,6 +1561,16 @@ public class PlayerManagerScript : NetworkBehaviour
         if (m_myHand == null)
             return;
 
+        // Dazed defender who gains attack priority: daze resets.
+        if (m_isDazed && GameStateManager.m_instance != null)
+        {
+            CardInstance lastPlayed = GameStateManager.m_instance.GetLastPlayedCard();
+            bool pendingAttack = lastPlayed != null
+                && (lastPlayed.Color == CardColor.Blue || lastPlayed.Color == CardColor.Yellow);
+            if (!pendingAttack)
+                ClearDazeState();
+        }
+
         PlayerHandManager hand = m_myHand.GetComponent<PlayerHandManager>();
         if (hand != null)
             hand.SetPlayableCards(this);
@@ -1624,32 +1658,25 @@ public class PlayerManagerScript : NetworkBehaviour
 
     public void AddStar(int amount, bool animate = true)
     {
-        if (animate)
+        int previous = m_currStar;
+        m_currStar = Math.Clamp(m_currStar + amount, 0, m_maxStar);
+
+        if (animate && m_currStar != previous && m_myInfo != null)
         {
-            if(amount > 0 && m_currDaze < m_maxDaze)
+            if (m_currStar > previous)
             {
                 MusicManager.m_instance.PlayGainStar();
                 m_myInfo.PlayEnlarge();
             }
-            else if (amount < 0 && m_currDaze > 0)
+            else
             {
                 MusicManager.m_instance.PlayLoseStar();
                 m_myInfo.PlayShrink();
             }
         }
 
-        m_currStar += amount;
-
-        if (m_currStar < 0)
-        {
-            m_currStar = 0;
-        }
-        else if(m_currStar > m_maxStar)
-        {
-            m_currStar = m_maxStar;
-        }
-
-        m_myInfo.UpdateStarCurr(m_currStar);
+        if (m_myInfo != null)
+            m_myInfo.UpdateStarCurr(m_currStar);
     }
 
     public bool IsDazed()

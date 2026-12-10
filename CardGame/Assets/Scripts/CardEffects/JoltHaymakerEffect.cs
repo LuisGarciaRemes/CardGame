@@ -16,6 +16,7 @@ public class JoltHaymakerEffect : CardEffect
     public override void WithResponse(CardInstance card)
     {
         Debug.Log("Jolt Haymaker with response");
+        base.WithResponse(card);
     }
 
     public override void NoResponse(CardInstance card)

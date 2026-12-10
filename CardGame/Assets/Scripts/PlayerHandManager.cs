@@ -1,6 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 
 public class PlayerHandManager : MonoBehaviour
 {   
@@ -8,12 +6,16 @@ public class PlayerHandManager : MonoBehaviour
 
     public void SetPlayableCards(PlayerManagerScript player)
     {
-        if (m_myHand == null || player == null || player.IsDazed() || GameStateManager.m_instance == null)
+        if (m_myHand == null || player == null || GameStateManager.m_instance == null)
             return;
 
         CardInstance lastPlayedCard = GameStateManager.m_instance.GetLastPlayedCard();
         bool pendingAttack = lastPlayedCard != null
             && (lastPlayedCard.Color == CardColor.Blue || lastPlayedCard.Color == CardColor.Yellow);
+        // Dazed: cannot respond to the next attack. Attacking is still allowed.
+        if (player.IsDazed() && pendingAttack)
+            return;
+
         // A pending blue/yellow attack always needs responses, even mid-combo after Response() swaps roles.
         bool isAttacking = !pendingAttack
             && (lastPlayedCard == null || GameStateManager.m_instance.GetAttackingPlayer() == player);
@@ -92,9 +94,7 @@ public class PlayerHandManager : MonoBehaviour
     {
         if (attack.Side == CardSide.Any || response.Side == CardSide.Any)
             return true;
-        if (attack.Side == response.Side)
-            return true;
-        return attack.Side == CardSide.None && (response.Side == CardSide.Left || response.Side == CardSide.Right);
+        return attack.Side == response.Side && attack.Side != CardSide.None;
     }
 
     static bool HeightsMatch(CardInstance attack, CardInstance response)

@@ -13,6 +13,7 @@ public class TauntEffect : CardEffect
     public override void WithResponse(CardInstance card)
     {
         Debug.Log("Taunt with response");
+        base.WithResponse(card);
     }
 
     public override void NoResponse(CardInstance card)

@@ -514,35 +514,37 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
     public void ApplyUnansweredHit()
     {
+        bool resolvingComboFail = GameStateManager.m_instance != null && GameStateManager.m_instance.IsResolvingComboFail;
+
         if(isOwned)
         {
-            if(m_player.GetOppPlayer().IsDazed())
+            PlayerManagerScript target = m_player.GetOppPlayer();
+            if (!resolvingComboFail && target != null && target.IsDazed())
             {
-                m_player.GetOppPlayer().SetIsDazed(false);
-                m_player.GetOppPlayer().GetMyInfo().SetDazeStars(false);
+                target.SetIsDazed(false);
+                if (target.GetMyInfo() != null)
+                    target.GetMyInfo().SetDazeStars(false);
             }
 
-            m_player.GetOppPlayer().TakeDamage(Damage);
-
-            if(Height == CardHeight.High && Color == CardColor.Blue)
+            if (target != null)
             {
-                m_player.GetOppPlayer().AddDaze(1);
+                target.TakeDamage(Damage);
+                if (Height == CardHeight.High && Color == CardColor.Blue)
+                    target.AddDaze(1, resolvingComboFail);
             }
         }
         else
         {
-            if (m_player.IsDazed())
+            if (!resolvingComboFail && m_player.IsDazed())
             {
                 m_player.SetIsDazed(false);
-                m_player.GetMyInfo().SetDazeStars(false);
+                if (m_player.GetMyInfo() != null)
+                    m_player.GetMyInfo().SetDazeStars(false);
             }
 
             m_player.TakeDamage(Damage);
-
             if (Height == CardHeight.High && Color == CardColor.Blue)
-            {
-                m_player.AddDaze(1);
-            }
+                m_player.AddDaze(1, resolvingComboFail);
         }
 
         PlayEffect(effect => effect.NoResponse(this));

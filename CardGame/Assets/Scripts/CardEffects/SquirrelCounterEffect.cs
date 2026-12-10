@@ -36,6 +36,7 @@ public class SquirrelCounterEffect : CardEffect
     public override void WithResponse(CardInstance card)
     {
         Debug.Log("Squirrel Counter with response");
+        base.WithResponse(card);
     }
 
     public override void NoResponse(CardInstance card)

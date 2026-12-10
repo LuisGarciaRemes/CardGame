@@ -13,7 +13,6 @@ public class GameStateManager : MonoBehaviour
     private RoundPhase m_currPhase = RoundPhase.RoundStart;
     private bool m_hasChosenFirstAttacker = false;
     [SerializeField] private MouseControls m_controls;
-    private PlayerManagerScript m_nextStrikeStar;
     private CardInstance m_choiceCard;
     private bool m_choiceIsResponse;
     private CardInstance m_comboParent;
@@ -109,20 +108,6 @@ public class GameStateManager : MonoBehaviour
         m_defendingPlayer = temp;
     }
 
-    public void GrantStarOnNextStrike(PlayerManagerScript player)
-    {
-        m_nextStrikeStar = player;
-    }
-
-    public bool TryConsumeNextStrikeStar(PlayerManagerScript player)
-    {
-        if (m_nextStrikeStar == null || player == null || m_nextStrikeStar != player)
-            return false;
-
-        m_nextStrikeStar = null;
-        return true;
-    }
-
     public void ResetMatch()
     {
         m_isGameOver = true;
@@ -131,7 +116,6 @@ public class GameStateManager : MonoBehaviour
         m_attackingPlayer = null;
         m_defendingPlayer = null;
         m_lastPlayedCard = null;
-        m_nextStrikeStar = null;
         m_choiceCard = null;
         m_choiceIsResponse = false;
         ClearCombo();
@@ -186,6 +170,15 @@ public class GameStateManager : MonoBehaviour
             return;
 
         m_resolvingComboFail = true;
+
+        // Clear daze once for the whole miss burst — not between each constituent hit.
+        if (m_comboDefender != null && m_comboDefender.IsDazed())
+        {
+            m_comboDefender.SetIsDazed(false);
+            if (m_comboDefender.GetMyInfo() != null)
+                m_comboDefender.GetMyInfo().SetDazeStars(false);
+        }
+
         for (int i = m_comboIndex; i < m_comboParts.Count; i++)
         {
             CardInstance part = m_comboParts[i];
@@ -196,6 +189,10 @@ public class GameStateManager : MonoBehaviour
             part.ApplyUnansweredHit();
         }
         m_resolvingComboFail = false;
+
+        // If high hits filled the meter this miss, enter dazed after the combo (next attack is unrespondable).
+        if (m_comboDefender != null)
+            m_comboDefender.CommitDazeIfFull();
 
         FinishCombo();
         m_lastPlayedCard = null;

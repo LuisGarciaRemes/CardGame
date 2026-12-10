@@ -12,6 +12,7 @@ public class FakeOutEffect : CardEffect
     public override void WithResponse(CardInstance card)
     {
         Debug.Log("Fake Out with response");
+        base.WithResponse(card);
     }
 
     public override void NoResponse(CardInstance card)

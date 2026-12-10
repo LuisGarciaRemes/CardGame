@@ -354,14 +354,22 @@ public class PlayerInfo : MonoBehaviour
 
     public void PlayShrink()
     {
+        m_shouldEnlargeStar = false;
         m_shouldShrinkStar = true;
         m_starScale = 0.5f;
+        m_starTimer = 0.0f;
+        if (m_starMarker != null)
+            m_starMarker.transform.localScale = Vector3.one;
     }
 
     public void PlayEnlarge()
     {
+        m_shouldShrinkStar = false;
         m_shouldEnlargeStar = true;
         m_starScale = 1.5f;
+        m_starTimer = 0.0f;
+        if (m_starMarker != null)
+            m_starMarker.transform.localScale = Vector3.one;
     }
 
     public void SetDazeStars(bool i_val)

@@ -10,6 +10,7 @@ public class KodiakSmashEffect : CardEffect
     public override void WithResponse(CardInstance card)
     {
         Debug.Log("Kodiak Smash with response");
+        base.WithResponse(card);
     }
 
     public override void NoResponse(CardInstance card)

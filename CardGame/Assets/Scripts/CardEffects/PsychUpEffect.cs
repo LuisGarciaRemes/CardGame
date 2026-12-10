@@ -10,6 +10,7 @@ public class PsychUpEffect : CardEffect
     public override void WithResponse(CardInstance card)
     {
         Debug.Log("Psych Up with response");
+        base.WithResponse(card);
     }
 
     public override void NoResponse(CardInstance card)

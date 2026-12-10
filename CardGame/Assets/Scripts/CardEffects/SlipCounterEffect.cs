@@ -25,6 +25,7 @@ public class SlipCounterEffect : CardEffect
     public override void WithResponse(CardInstance card)
     {
         Debug.Log("Slip Counter with response");
+        base.WithResponse(card);
     }
 
     public override void NoResponse(CardInstance card)
