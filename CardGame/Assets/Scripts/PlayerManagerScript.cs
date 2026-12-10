@@ -1564,7 +1564,12 @@ public class PlayerManagerScript : NetworkBehaviour
             lastPlayed.NoResponse();
         }
 
-        m_spentStar = false;
+        if (m_spentStar)
+        {
+            // Passing without playing a card returns the star that was spent for it.
+            AddStar(1, false);
+            m_spentStar = false;
+        }
 
         if (GameStateManager.m_instance.HasActiveCombo())
         {
