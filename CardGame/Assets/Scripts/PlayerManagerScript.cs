@@ -863,6 +863,7 @@ public class PlayerManagerScript : NetworkBehaviour
             local.SetCanPlayCards(true);
             local.UpdatePlayable();
             local.CmdSetInitialMarkers();
+            GameStateManager.m_instance.EnablePassButton();
         }
         else
         {
