@@ -8,7 +8,7 @@ public class DiscardPile : NetworkBehaviour
     public enum DiscardOutline { Selectable, NotSelectable, RequiresDiscard};
     [SerializeField] private List<CardInfo> PileList;
     [SerializeField] private Text Amount;
-    [SerializeField] private CardUI TopCard;
+    [SerializeField] private CardInstance TopCard;
     private int DisplayIndex = 0;
     [SerializeField] private Color m_notSelectable;
     [SerializeField] private Color m_selectable;
@@ -21,7 +21,7 @@ public class DiscardPile : NetworkBehaviour
     {
         if (PileList == null)
             PileList = new List<CardInfo>();
-        TopCard.GetComponent<CardInstance>().SetCardState(CardInstance.CardState.InDiscard);
+        TopCard.SetCardState(CardInstance.CardState.InDiscard);
     }
 
     private void DisplayCard()
@@ -38,10 +38,9 @@ public class DiscardPile : NetworkBehaviour
         if (!TopCard.gameObject.activeSelf)
             TopCard.gameObject.SetActive(true);
 
-        if (TopCard.CardId == CardId.None || PileList[DisplayIndex].id != TopCard.CardId)
+        if (TopCard.UI.CardId == CardId.None || PileList[DisplayIndex].id != TopCard.UI.CardId)
         {
-            TopCard.LoadCard(PileList[DisplayIndex]);
-            TopCard.GetComponent<CardInstance>().LoadCardInfo(PileList[DisplayIndex]);
+            TopCard.LoadCardInfo(PileList[DisplayIndex]);
         }
 
         Amount.text = PileList.Count.ToString();
@@ -90,7 +89,7 @@ public class DiscardPile : NetworkBehaviour
 
     public bool IsDisplayedCard(CardInstance card)
     {
-        return card != null && TopCard != null && card == TopCard.GetComponent<CardInstance>();
+        return card != null && TopCard != null && card == TopCard;
     }
 
     [Command]
@@ -220,12 +219,11 @@ public class DiscardPile : NetworkBehaviour
         if (TopCard.gameObject.activeSelf && NetworkClient.localPlayer != null)
         {
             PlayerManagerScript player = NetworkClient.localPlayer.GetComponent<PlayerManagerScript>();
-            CardInstance card = TopCard.GetComponent<CardInstance>();
-            if (player != null && player.GetDiscardPile() == this && card != null)
-                selectable = player.AcceptsReturn(card);
+            if (player != null && player.GetDiscardPile() == this && TopCard != null)
+                selectable = player.AcceptsReturn(TopCard);
         }
 
-        TopCard.SetOutlineColor(selectable ? CardUI.CardOutline.Selectable : CardUI.CardOutline.NotSelectable);
+        TopCard.UI.SetOutlineColor(selectable ? CardUI.CardOutline.Selectable : CardUI.CardOutline.NotSelectable);
     }
 
     private void NotifyOwner(bool returned)

@@ -13,6 +13,8 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     public PlayerManagerScript Player => m_player;
     private CardInfo m_card = null;
     public CardInfo Card => m_card;
+    private CardSymbol m_symbol;
+    public CardSymbol Symbol => m_symbol;
     private CardColor m_cardColor;
     public CardColor Color => m_cardColor;
     private CardHeight m_cardHeight;
@@ -41,6 +43,9 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     private bool m_overrideUnblockable = false;
     private bool m_overrideUncounterable = false;
     private bool m_overrideUndodgeable = false;
+
+    [SerializeField] private CardUI m_ui;
+    public CardUI UI => m_ui;
 
     private void Start()
     {
@@ -94,7 +99,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         {
             if (!m_cardBack.activeSelf && (m_currState == CardState.InHand || m_currState == CardState.InPlay || m_currState == CardState.InDiscard))
             {
-                m_player.DisplayHighlightedCard(m_card, m_canPlay, StarWasSpent && CanSpendStar);
+                m_player.DisplayHighlightedCard(this, m_canPlay, StarWasSpent && CanSpendStar);
             }
         }
     }
@@ -198,7 +203,9 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         m_card = info;
         if (info == null)
             return;
+        m_symbol = info.symbol;
         CardSymbolRules.Describe(info.symbol, out m_cardColor, out m_cardHeight, out m_cardSide);
+        m_ui.LoadCard(info);
     }
 
     public void SetCardState(CardState state)
@@ -247,10 +254,17 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         }
         
         //Set outline color based on whether the card was powered up or not
-        transform.GetComponent<CardUI>().SetOutlineColor(m_starSpent && CanSpendStar ? CardUI.CardOutline.PoweredUp : CardUI.CardOutline.NotSelectable);
+        m_ui.SetOutlineColor(m_starSpent && CanSpendStar ? CardUI.CardOutline.PoweredUp : CardUI.CardOutline.NotSelectable);
 
         m_cardHeight = resolvedHeight;
         m_cardSide = resolvedSide;
+
+        // Choose/Random cards become the concrete symbol they resolved to until they are loaded again from their CardInfo.
+        if (CardSymbolRules.NeedsChosenFacing(m_card.symbol) || CardSymbolRules.NeedsRandomFacing(m_card.symbol))
+        {
+            m_symbol = CardSymbolRules.GetSymbol(m_cardColor, m_cardHeight, m_cardSide);
+            m_ui.SetSymbol(m_symbol);
+        }
 
         if (IsCombo)
         {

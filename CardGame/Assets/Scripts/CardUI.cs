@@ -39,16 +39,20 @@ public class CardUI : MonoBehaviour
                 cardSymbol.sprite = m_catalog.GetSymbol(cardInfo.symbol);
             }
             cardText.text = cardInfo.cardText;
-            cardDamageText.text = cardInfo.cardDamage.ToString();
-
-            if(cardDamageText.text == "0")
-            {
-                cardDamageText.text = "";
-            }
-            
+            SetDamage(cardInfo.cardDamage);
             cardTypeText.text = cardInfo.cardType.ToString();
             cardNameText.text = cardInfo.cardName;
         }
+    }
+
+    public void SetDamage(int damage)
+    {
+        cardDamageText.text = damage == 0 ? "" : damage.ToString();
+    }
+
+    public void SetSymbol(CardSymbol symbol)
+    {
+        cardSymbol.sprite = m_catalog.GetSymbol(symbol);
     }
 
     public void SetOutlineColor(CardOutline outline)

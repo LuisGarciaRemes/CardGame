@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum CardType { Strike, Technique, Combo}
@@ -9,25 +10,30 @@ public enum CardResponseKind { None, Block, Dodge, Counter }
 
 public enum CardSymbol
 {
-    BlueHighStraight,
-    BlueLowStraight,
-    BlueLeftRight,
+    BlueHighAny,
+    BlueLowAny,
+    BlueNoneAny,
     BlueHighRight,
     BlueLowRight,
     BlueLowLeft,
     BlueHighLeft,
-    RedAny,
-    YellowAny,
+    RedAnyAny,
+    YellowAnyAny,
     YellowRandom,
     BlueChoose,
-    RedLow,
-    RedHigh,
-    RedRight,
-    RedLeft,
-    BlueLeft,
-    BlueRight,
+    RedLowNone,
+    RedHighNone,
+    RedNoneRight,
+    RedNoneLeft,
+    BlueNoneLeft,
+    BlueNoneRight,
     YellowChoose,
     BlueRandom,
+    YellowHighLeft,
+    YellowHighRight,
+    YellowLowLeft,
+    YellowLowRight,
+    None,
 }
 
 public enum CardId
@@ -65,20 +71,20 @@ public static class CardSymbolRules
     {
         switch (symbol)
         {
-            case CardSymbol.BlueHighStraight:
+            case CardSymbol.BlueHighAny:
                 color = CardColor.Blue;
                 height = CardHeight.High;
-                side = CardSide.None;
+                side = CardSide.Any;
                 break;
-            case CardSymbol.BlueLowStraight:
+            case CardSymbol.BlueLowAny:
                 color = CardColor.Blue;
                 height = CardHeight.Low;
-                side = CardSide.None;
+                side = CardSide.Any;
                 break;
-            case CardSymbol.BlueLeftRight:
+            case CardSymbol.BlueNoneAny:
                 color = CardColor.Blue;
                 height = CardHeight.None;
-                side = CardSide.Left;
+                side = CardSide.Any;
                 break;
             case CardSymbol.BlueHighRight:
                 color = CardColor.Blue;
@@ -100,12 +106,12 @@ public static class CardSymbolRules
                 height = CardHeight.High;
                 side = CardSide.Left;
                 break;
-            case CardSymbol.RedAny:
+            case CardSymbol.RedAnyAny:
                 color = CardColor.Red;
                 height = CardHeight.Any;
                 side = CardSide.Any;
                 break;
-            case CardSymbol.YellowAny:
+            case CardSymbol.YellowAnyAny:
                 color = CardColor.Yellow;
                 height = CardHeight.Any;
                 side = CardSide.Any;
@@ -120,32 +126,32 @@ public static class CardSymbolRules
                 height = CardHeight.None;
                 side = CardSide.None;
                 break;
-            case CardSymbol.RedLow:
+            case CardSymbol.RedLowNone:
                 color = CardColor.Red;
                 height = CardHeight.Low;
                 side = CardSide.None;
                 break;
-            case CardSymbol.RedHigh:
+            case CardSymbol.RedHighNone:
                 color = CardColor.Red;
                 height = CardHeight.High;
                 side = CardSide.None;
                 break;
-            case CardSymbol.RedRight:
+            case CardSymbol.RedNoneRight:
                 color = CardColor.Red;
                 height = CardHeight.None;
                 side = CardSide.Right;
                 break;
-            case CardSymbol.RedLeft:
+            case CardSymbol.RedNoneLeft:
                 color = CardColor.Red;
                 height = CardHeight.None;
                 side = CardSide.Left;
                 break;
-            case CardSymbol.BlueLeft:
+            case CardSymbol.BlueNoneLeft:
                 color = CardColor.Blue;
                 height = CardHeight.None;
                 side = CardSide.Left;
                 break;
-            case CardSymbol.BlueRight:
+            case CardSymbol.BlueNoneRight:
                 color = CardColor.Blue;
                 height = CardHeight.None;
                 side = CardSide.Right;
@@ -160,12 +166,57 @@ public static class CardSymbolRules
                 height = CardHeight.None;
                 side = CardSide.None;
                 break;
+            case CardSymbol.YellowHighLeft:
+                color = CardColor.Yellow;
+                height = CardHeight.High;
+                side = CardSide.Left;
+                break;
+            case CardSymbol.YellowHighRight:
+                color = CardColor.Yellow;
+                height = CardHeight.High;
+                side = CardSide.Right;
+                break;
+            case CardSymbol.YellowLowLeft:
+                color = CardColor.Yellow;
+                height = CardHeight.Low;
+                side = CardSide.Left;
+                break;
+            case CardSymbol.YellowLowRight:
+                color = CardColor.Yellow;
+                height = CardHeight.Low;
+                side = CardSide.Right;
+                break;
+            case CardSymbol.None:
             default:
                 color = CardColor.Blue;
                 height = CardHeight.None;
                 side = CardSide.None;
                 break;
         }
+    }
+
+    private static readonly Dictionary<(CardColor, CardHeight, CardSide), CardSymbol> s_symbols = BuildSymbolLookup();
+
+    // Every symbol that is fully described by Color/Height/Side. Choose and Random symbols have no fixed facing.
+    private static Dictionary<(CardColor, CardHeight, CardSide), CardSymbol> BuildSymbolLookup()
+    {
+        var lookup = new Dictionary<(CardColor, CardHeight, CardSide), CardSymbol>();
+
+        foreach (CardSymbol symbol in System.Enum.GetValues(typeof(CardSymbol)))
+        {
+            if (symbol == CardSymbol.None || NeedsRandomFacing(symbol) || NeedsChosenFacing(symbol))
+                continue;
+
+            Describe(symbol, out CardColor color, out CardHeight height, out CardSide side);
+            lookup.Add((color, height, side), symbol);
+        }
+
+        return lookup;
+    }
+
+    public static CardSymbol GetSymbol(CardColor color, CardHeight height, CardSide side)
+    {
+        return s_symbols.TryGetValue((color, height, side), out CardSymbol symbol) ? symbol : CardSymbol.None;
     }
 
     public static bool NeedsRandomFacing(CardSymbol symbol)

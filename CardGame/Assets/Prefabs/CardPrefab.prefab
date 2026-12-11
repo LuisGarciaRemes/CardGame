@@ -950,6 +950,7 @@ MonoBehaviour:
   syncMode: 0
   syncInterval: 0.1
   m_cardBack: {fileID: 7630040289942364944}
+  m_ui: {fileID: 748705374071689096}
 --- !u!114 &8956970371654527962
 MonoBehaviour:
   m_ObjectHideFlags: 0

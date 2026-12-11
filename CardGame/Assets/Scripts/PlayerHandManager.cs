@@ -33,7 +33,7 @@ public class PlayerHandManager : MonoBehaviour
                 if (card.Color == CardColor.Blue || card.Color == CardColor.Yellow)
                 {
                     card.SetCanPlay(true);
-                    card.transform.GetComponent<CardUI>().SetOutlineColor(CardUI.CardOutline.Selectable);
+                    card.UI.SetOutlineColor(CardUI.CardOutline.Selectable);
                 }
             }
             else if (lastPlayedCard.Color == CardColor.Blue && card.Color == CardColor.Red)
@@ -48,7 +48,7 @@ public class PlayerHandManager : MonoBehaviour
                     else
                     {
                         card.SetCanPlay(true);
-                        card.transform.GetComponent<CardUI>().SetOutlineColor(CardUI.CardOutline.Selectable);
+                        card.UI.SetOutlineColor(CardUI.CardOutline.Selectable);
                     }
                 }
             }
@@ -57,7 +57,7 @@ public class PlayerHandManager : MonoBehaviour
                 if (SidesMatch(lastPlayedCard, card) || HeightsMatch(lastPlayedCard, card))
                 {
                     card.SetCanPlay(true);
-                    card.transform.GetComponent<CardUI>().SetOutlineColor(CardUI.CardOutline.Selectable);
+                    card.UI.SetOutlineColor(CardUI.CardOutline.Selectable);
                 }
             }
         }
@@ -73,11 +73,7 @@ public class PlayerHandManager : MonoBehaviour
             if (card == null)
                 continue;
 
-            CardUI ui = card.GetComponent<CardUI>();
-            if (ui == null)
-                continue;
-
-            ui.SetOutlineColor(player.AcceptsDiscard(card) ? CardUI.CardOutline.Discardable : CardUI.CardOutline.NotSelectable);
+            card.UI.SetOutlineColor(player.AcceptsDiscard(card) ? CardUI.CardOutline.Discardable : CardUI.CardOutline.NotSelectable);
         }
     }
 
@@ -89,7 +85,7 @@ public class PlayerHandManager : MonoBehaviour
         foreach(CardInstance card in m_myHand.GetComponentsInChildren<CardInstance>())
         {
             card.SetCanPlay(false);
-            card.transform.GetComponent<CardUI>().SetOutlineColor(CardUI.CardOutline.NotSelectable);
+            card.UI.SetOutlineColor(CardUI.CardOutline.NotSelectable);
         }
     }
 

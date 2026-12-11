@@ -236,7 +236,6 @@ public class PlayerManagerScript : NetworkBehaviour
         CardInfo info = CardLibrary.Get(i_id);
         card.LoadCardInfo(info);
         card.SetCardState(CardInstance.CardState.Selected);
-        temp.GetComponent<CardUI>().LoadCard(info);
         RpcSetHeldCard(temp, i_id);
     }
 
@@ -254,7 +253,6 @@ public class PlayerManagerScript : NetworkBehaviour
         CardInfo info = CardLibrary.Get(id);
         card.LoadCardInfo(info);
         card.SetCardState(CardInstance.CardState.InHand);
-        temp.GetComponent<CardUI>().LoadCard(info);
         RpcPlaceInHand(temp, id);
     }
 
@@ -271,8 +269,6 @@ public class PlayerManagerScript : NetworkBehaviour
 
         instance.LoadCardInfo(info);
         instance.SetCardState(CardInstance.CardState.InHand);
-        if (info != null)
-            card.GetComponent<CardUI>().LoadCard(info);
 
         card.transform.SetParent(m_myHand.transform, false);
         if (!isOwned)
@@ -309,8 +305,6 @@ public class PlayerManagerScript : NetworkBehaviour
             CardInfo info = CardLibrary.Get(order[i]);
             card.LoadCardInfo(info);
             card.SetCardState(CardInstance.CardState.InPlay);
-            if (info != null)
-                temp.GetComponent<CardUI>().LoadCard(info);
             parts[i] = temp;
         }
 
@@ -342,8 +336,6 @@ public class PlayerManagerScript : NetworkBehaviour
             CardInfo info = CardLibrary.Get(id);
             instance.LoadCardInfo(info);
             instance.SetCardState(CardInstance.CardState.InPlay);
-            if (info != null)
-                partObject.GetComponent<CardUI>().LoadCard(info);
 
             partObject.transform.SetParent(m_myArea.transform, false);
             instance.FlipCard(false);
@@ -431,7 +423,7 @@ public class PlayerManagerScript : NetworkBehaviour
         }
     }
 
-    public void DisplayHighlightedCard(CardInfo info, bool selectable, bool poweredUp)
+    public void DisplayHighlightedCard(CardInstance card, bool selectable, bool poweredUp)
     {
         if (!m_highlightedCard.gameObject.activeSelf)
         {
@@ -446,8 +438,12 @@ public class PlayerManagerScript : NetworkBehaviour
             }
         }
 
-        if (info.id != m_highlightedCard.CardId)
-            m_highlightedCard.LoadCard(info);
+        if (card.Card.id != m_highlightedCard.CardId)
+            m_highlightedCard.LoadCard(card.Card);
+
+        // Show the card's runtime values instead of its base CardInfo.
+        m_highlightedCard.SetSymbol(card.Symbol);
+        m_highlightedCard.SetDamage(card.Damage);
 
         CardUI.CardOutline outline = poweredUp
             ? CardUI.CardOutline.PoweredUp
@@ -475,7 +471,6 @@ public class PlayerManagerScript : NetworkBehaviour
         CardInfo info = CardLibrary.Get(i_id);
         i_card.GetComponent<CardInstance>().LoadCardInfo(info);
         i_card.GetComponent<CardInstance>().SetCardState(CardInstance.CardState.Selected);
-        i_card.GetComponent<CardUI>().LoadCard(info);
 
         if (isOwned)
         {

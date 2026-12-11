@@ -51,6 +51,14 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: b936b023f617ba441bb851d259e79905, type: 3}
   - symbol: 18
     sprite: {fileID: 21300000, guid: e6c54f337aca8e641a2f940415b4e972, type: 3}
+  - symbol: 19
+    sprite: {fileID: 21300000, guid: 9bee075d55d683948914309296605a0f, type: 3}
+  - symbol: 20
+    sprite: {fileID: 21300000, guid: aeb50133c6cffcd4abf75b665b3843d9, type: 3}
+  - symbol: 21
+    sprite: {fileID: 21300000, guid: d4458504eee8f9c4f93007da6dd265d5, type: 3}
+  - symbol: 22
+    sprite: {fileID: 21300000, guid: 999b261b83cc5d744bf23da4f771f511, type: 3}
   m_stars:
   - star: 0
     sprite: {fileID: 21300000, guid: 48a354b4dd935c649886140d54588de9, type: 3}
