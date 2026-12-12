@@ -10,9 +10,13 @@ public class CardInfo : ScriptableObject
     public CardType cardType;
     public StarValue star;
     public CardSymbol symbol;
+    [Tooltip("Only used for Red cards")]
+    public ResponseType responseType;
     public CardId id;
     public CardEffect effect;
+    // Damage / daze / star spend are not tied to card color — only to these values and resolve timing.
     public int cardDamage;
+    public int cardDaze;
     public bool m_cantBeDodged = false;
     public bool m_cantBeBlocked = false;
     public bool m_cantBeCountered = false;

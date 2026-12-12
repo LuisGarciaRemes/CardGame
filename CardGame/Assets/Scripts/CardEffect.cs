@@ -4,8 +4,6 @@ using UnityEngine;
 //[CreateAssetMenu(fileName = "MyEffect", menuName = "Card Effects/My Effect")]
 public class CardEffect : ScriptableObject
 {
-    public virtual CardResponseKind ResponseKind => CardResponseKind.None;
-
     public virtual bool KeepsPriority => false;
 
     public virtual bool RequiresDiscardToPlay => false;
@@ -14,6 +12,8 @@ public class CardEffect : ScriptableObject
 
     public virtual void ModifyComboOrder(CardInstance card, List<CardId> order) { }
 
+    // Timing is color-agnostic: Red star pays when this card is answered; Gray/Yellow when it connects unanswered.
+    // Powered effects (m_canSpendStar) check StarWasSpent in OnPlay / NoResponse / WithResponse as each card defines.
     public virtual void WithResponse(CardInstance card)
     {
         if (card.StarValue != StarValue.Red)
@@ -29,7 +29,8 @@ public class CardEffect : ScriptableObject
         PlayerManagerScript owner = card.IsOwner ? card.Player : Opponent(card);
         PlayerManagerScript opponent = card.IsOwner ? Opponent(card) : card.Player;
 
-        if (card.Color == CardColor.Yellow)
+        // Yellow-color cards taunt on unanswered resolve (presentation), independent of StarValue.Yellow.
+        if (card.Color == CardColor.Yellow && owner != null)
             owner.Taunt();
 
         switch (card.StarValue)

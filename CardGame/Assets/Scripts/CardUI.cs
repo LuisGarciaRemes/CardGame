@@ -9,6 +9,7 @@ public class CardUI : MonoBehaviour
     [SerializeField] Image starValue;
     [SerializeField] Image cardSymbol;
     [SerializeField] TextMeshProUGUI cardDamageText;
+    [SerializeField] TextMeshProUGUI cardDazeText;
     [SerializeField] TextMeshProUGUI cardText;
     [SerializeField] TextMeshProUGUI cardTypeText;
     [SerializeField] TextMeshProUGUI cardNameText;
@@ -40,6 +41,7 @@ public class CardUI : MonoBehaviour
             }
             cardText.text = cardInfo.cardText;
             SetDamage(cardInfo.cardDamage);
+            SetDaze(cardInfo.cardDaze);
             cardTypeText.text = cardInfo.cardType.ToString();
             cardNameText.text = cardInfo.cardName;
         }
@@ -48,6 +50,11 @@ public class CardUI : MonoBehaviour
     public void SetDamage(int damage)
     {
         cardDamageText.text = damage == 0 ? "" : damage.ToString();
+    }
+
+    public void SetDaze(int daze)
+    {
+        cardDazeText.text = daze == 0 ? "" : daze.ToString();
     }
 
     public void SetSymbol(CardSymbol symbol)

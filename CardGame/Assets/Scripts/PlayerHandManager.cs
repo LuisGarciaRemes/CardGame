@@ -38,18 +38,11 @@ public class PlayerHandManager : MonoBehaviour
             }
             else if (lastPlayedCard.Color == CardColor.Blue && card.Color == CardColor.Red)
             {
-                CardResponseKind kind = card.GetResponseKind();
-                if (kind == CardResponseKind.Counter || SidesMatch(lastPlayedCard, card) || HeightsMatch(lastPlayedCard, card))
+                ResponseType responseType = card.GetResponseType();
+                if (CanAnswer(lastPlayedCard, card, responseType) && !IsResponseDisabled(lastPlayedCard, responseType))
                 {
-                    if ((lastPlayedCard.CantBeBlocked && kind == CardResponseKind.Block) || (lastPlayedCard.CantBeDodged && kind == CardResponseKind.Dodge) || (lastPlayedCard.CantBeCountered && kind == CardResponseKind.Counter))
-                    {
-
-                    }
-                    else
-                    {
-                        card.SetCanPlay(true);
-                        card.UI.SetOutlineColor(CardUI.CardOutline.Selectable);
-                    }
+                    card.SetCanPlay(true);
+                    card.UI.SetOutlineColor(CardUI.CardOutline.Selectable);
                 }
             }
             else if (lastPlayedCard.Color == CardColor.Yellow && card.Color == CardColor.Blue)
@@ -89,17 +82,50 @@ public class PlayerHandManager : MonoBehaviour
         }
     }
 
+    // Block → height only. Dodge → side or height (slips + duck). Counter → Any/Any, or facing match.
+    static bool CanAnswer(CardInstance attack, CardInstance response, ResponseType responseType)
+    {
+        switch (responseType)
+        {
+            case ResponseType.Block:
+                return HeightsMatch(attack, response);
+            case ResponseType.Dodge:
+                return SidesMatch(attack, response) || HeightsMatch(attack, response);
+            case ResponseType.Counter:
+                return IsOpenFacing(response) || SidesMatch(attack, response) || HeightsMatch(attack, response);
+            default:
+                return false;
+        }
+    }
+
+    static bool IsResponseDisabled(CardInstance attack, ResponseType responseType)
+    {
+        return (responseType == ResponseType.Block && attack.CantBeBlocked)
+            || (responseType == ResponseType.Dodge && attack.CantBeDodged)
+            || (responseType == ResponseType.Counter && attack.CantBeCountered);
+    }
+
+    static bool IsOpenFacing(CardInstance response)
+    {
+        return response.Height == CardHeight.Any && response.Side == CardSide.Any;
+    }
+
     static bool SidesMatch(CardInstance attack, CardInstance response)
     {
+        // None means "no side channel" (e.g. Duck, straight attacks) — not a Left/Right slip.
+        if (attack.Side == CardSide.None || response.Side == CardSide.None)
+            return false;
         if (attack.Side == CardSide.Any || response.Side == CardSide.Any)
             return true;
-        return attack.Side == response.Side && attack.Side != CardSide.None;
+        return attack.Side == response.Side;
     }
 
     static bool HeightsMatch(CardInstance attack, CardInstance response)
     {
+        if (attack.Height == CardHeight.None || response.Height == CardHeight.None)
+            return false;
         if (attack.Height == CardHeight.Any || response.Height == CardHeight.Any)
             return true;
-        return attack.Height == response.Height && attack.Height != CardHeight.None;
+        return attack.Height == response.Height;
     }
 }

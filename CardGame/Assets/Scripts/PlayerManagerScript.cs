@@ -444,6 +444,7 @@ public class PlayerManagerScript : NetworkBehaviour
         // Show the card's runtime values instead of its base CardInfo.
         m_highlightedCard.SetSymbol(card.Symbol);
         m_highlightedCard.SetDamage(card.Damage);
+        m_highlightedCard.SetDaze(card.Daze);
 
         CardUI.CardOutline outline = poweredUp
             ? CardUI.CardOutline.PoweredUp

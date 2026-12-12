@@ -2,8 +2,6 @@ using UnityEngine;
 
 public class SlipCounterEffect : CardEffect
 {
-    public override CardResponseKind ResponseKind => CardResponseKind.Counter;
-
     public override void OnPlay(CardInstance card)
     {
         Debug.Log("Slip Counter Played");
@@ -14,10 +12,8 @@ public class SlipCounterEffect : CardEffect
             Debug.Log("Slip Counter powered up");
         }
 
-        if (card.IsOwner)
-            Opponent(card).TakeDamage(card.Damage);
-        else
-            card.Player.TakeDamage(card.Damage);
+        PlayerManagerScript target = card.IsOwner ? Opponent(card) : card.Player;
+        card.ApplyHitTo(target);
 
         base.NoResponse(card);
     }

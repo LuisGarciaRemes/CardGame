@@ -18,10 +18,15 @@ MonoBehaviour:
   cardType: 0
   star: 1
   symbol: 3
+  responseType: 0
   id: 15
   effect: {fileID: 11400000, guid: a11ec70000000000000000000000000c, type: 2}
   cardDamage: 3
+  cardDaze: 2
   m_cantBeDodged: 0
   m_cantBeBlocked: 0
   m_cantBeCountered: 0
   m_canSpendStar: 1
+  cardsInCombo:
+    cards: []
+    isRandom: 0

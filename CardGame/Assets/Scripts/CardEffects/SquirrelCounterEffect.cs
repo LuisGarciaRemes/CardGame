@@ -2,8 +2,6 @@ using UnityEngine;
 
 public class SquirrelCounterEffect : CardEffect
 {
-    public override CardResponseKind ResponseKind => CardResponseKind.Counter;
-
     public override void OnPlay(CardInstance card)
     {
         Debug.Log("Squirrel Counter Played");
@@ -11,10 +9,8 @@ public class SquirrelCounterEffect : CardEffect
         if (card.StarWasSpent)
             AskOpponentToDiscardRed(card);
 
-        if (card.IsOwner)
-            Opponent(card).TakeDamage(card.Damage);
-        else
-            card.Player.TakeDamage(card.Damage);
+        PlayerManagerScript target = card.IsOwner ? Opponent(card) : card.Player;
+        card.ApplyHitTo(target);
 
         base.NoResponse(card);
     }

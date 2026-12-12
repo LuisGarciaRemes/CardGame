@@ -19,9 +19,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 455a7d66cc71c2a4090b9f53dffef5e1, type: 2}
   - {fileID: 11400000, guid: 455a7d66cc71c2a4090b9f53dffef5e1, type: 2}
   - {fileID: 11400000, guid: 455a7d66cc71c2a4090b9f53dffef5e1, type: 2}
-  - {fileID: 11400000, guid: 455a7d66cc71c2a4090b9f53dffef5e1, type: 2}
-  - {fileID: 11400000, guid: 26736cab3e3a36a469703b1511552ba7, type: 2}
-  - {fileID: 11400000, guid: 26736cab3e3a36a469703b1511552ba7, type: 2}
+  - {fileID: 11400000, guid: f26559f64d5f8974b90cbfb4d3e10510, type: 2}
+  - {fileID: 11400000, guid: f26559f64d5f8974b90cbfb4d3e10510, type: 2}
   - {fileID: 11400000, guid: 270d30ebd02588a4ea2e4a6372667c10, type: 2}
   - {fileID: 11400000, guid: 270d30ebd02588a4ea2e4a6372667c10, type: 2}
   - {fileID: 11400000, guid: 0b7fe89cec39ffd4d83deed8e5ee3f47, type: 2}
@@ -54,7 +53,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 982f24a8ea87517499951ecebc4b0216, type: 2}
   - {fileID: 11400000, guid: 39ec68450635ce34dbbbef583addf246, type: 2}
   - {fileID: 11400000, guid: 39ec68450635ce34dbbbef583addf246, type: 2}
-  - {fileID: 11400000, guid: 39ec68450635ce34dbbbef583addf246, type: 2}
-  - {fileID: 11400000, guid: 39ec68450635ce34dbbbef583addf246, type: 2}
+  - {fileID: 11400000, guid: 89381be6e12bb744bb7c52c9fd8fb128, type: 2}
+  - {fileID: 11400000, guid: 89381be6e12bb744bb7c52c9fd8fb128, type: 2}
+  - {fileID: 11400000, guid: 89381be6e12bb744bb7c52c9fd8fb128, type: 2}
   m_pic: {fileID: 21300000, guid: 15a638ad1ba17b546893bd62c3da7c85, type: 3}
   m_name: Bear Hugger

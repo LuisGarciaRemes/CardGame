@@ -26,6 +26,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     public StarValue StarValue => m_card.star;
     public CardType CardType => m_card.cardType;
     public int Damage => m_card.cardDamage * m_damageMultiplier;
+    public int Daze => m_card != null ? m_card.cardDaze : 0;
     public bool CantBeBlocked => m_card.m_cantBeBlocked || m_overrideUnblockable;
     public bool CantBeDodged => m_card.m_cantBeDodged || m_overrideUndodgeable;
     public bool CantBeCountered=> m_card.m_cantBeCountered || m_overrideUncounterable;
@@ -365,9 +366,9 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     {
         GameStateManager.m_instance.SwapAttackingPlayer();
 
-        CardResponseKind kind = GetResponseKind();
+        ResponseType responseType = GetResponseType();
         CardInstance lastPlayed = GameStateManager.m_instance.GetLastPlayedCard();
-        bool answeredWithoutDodge = kind == CardResponseKind.Block || kind == CardResponseKind.Counter || (lastPlayed != null && lastPlayed.Color == CardColor.Yellow);
+        bool answeredWithoutDodge = responseType == ResponseType.Block || responseType == ResponseType.Counter || (lastPlayed != null && lastPlayed.Color == CardColor.Yellow);
         bool answeredComboPart = lastPlayed != null && lastPlayed.IsConstituent && GameStateManager.m_instance.HasActiveCombo();
 
         PlayerManagerScript responder = isOwned ? m_player : m_player.GetOppPlayer();
@@ -375,7 +376,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
 
         if (responder != null)
         {
-            if (kind == CardResponseKind.Block)
+            if (responseType == ResponseType.Block)
                 responder.BlockDamage();
             else if (!answeredWithoutDodge)
                 responder.DodgeDamage();
@@ -405,7 +406,7 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         if (answeredComboPart && !blueAnswer)
         {
             // A counter answers the whole remaining combo. Block/dodge only answers the current part.
-            bool counterEndsCombo = kind == CardResponseKind.Counter;
+            bool counterEndsCombo = responseType == ResponseType.Counter;
             bool more = !counterEndsCombo && GameStateManager.m_instance.AdvanceComboAfterAnswer();
             if (more)
             {
@@ -465,42 +466,37 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
         }
     }
 
+    // Damage, daze, and star payoffs are color-agnostic. Color only gates who can play/answer what.
+    // Unanswered connect: apply printed damage + daze, then effect.NoResponse (Gray/Yellow stars, powered effects).
     public void ApplyUnansweredHit()
     {
         bool resolvingComboFail = GameStateManager.m_instance != null && GameStateManager.m_instance.IsResolvingComboFail;
+        PlayerManagerScript target = isOwned ? m_player.GetOppPlayer() : m_player;
 
-        if(isOwned)
+        if (target != null)
         {
-            PlayerManagerScript target = m_player.GetOppPlayer();
-            if (!resolvingComboFail && target != null && target.IsDazed())
+            if (!resolvingComboFail && target.IsDazed())
             {
                 target.SetIsDazed(false);
                 if (target.GetMyInfo() != null)
                     target.GetMyInfo().Animator.SetDazeStars(false);
             }
 
-            if (target != null)
-            {
-                target.TakeDamage(Damage);
-                if (Height == CardHeight.High && Color == CardColor.Blue)
-                    target.AddDaze(1, resolvingComboFail);
-            }
-        }
-        else
-        {
-            if (!resolvingComboFail && m_player.IsDazed())
-            {
-                m_player.SetIsDazed(false);
-                if (m_player.GetMyInfo() != null)
-                    m_player.GetMyInfo().Animator.SetDazeStars(false);
-            }
-
-            m_player.TakeDamage(Damage);
-            if (Height == CardHeight.High && Color == CardColor.Blue)
-                m_player.AddDaze(1, resolvingComboFail);
+            ApplyHitTo(target, resolvingComboFail);
         }
 
         PlayEffect(effect => effect.NoResponse(this));
+    }
+
+    // Shared hit application for unanswered attacks and counters (any card color).
+    public void ApplyHitTo(PlayerManagerScript target, bool deferDaze = false)
+    {
+        if (target == null)
+            return;
+
+        target.TakeDamage(Damage);
+        if (Daze > 0)
+            target.AddDaze(Daze, deferDaze);
     }
 
     public void NoResponse()
@@ -544,12 +540,9 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     }
 
 
-    public CardResponseKind GetResponseKind()
+    public ResponseType GetResponseType()
     {
-        if (m_card == null || m_card.effect == null)
-            return CardResponseKind.None;
-
-        return m_card.effect.ResponseKind;
+        return m_card != null ? m_card.responseType : ResponseType.None;
     }
 
     [Server]

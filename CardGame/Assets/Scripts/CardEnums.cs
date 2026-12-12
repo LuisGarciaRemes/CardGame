@@ -6,7 +6,7 @@ public enum StarValue { None, Gray, Yellow, Red }
 public enum CardColor { Red, Blue, Yellow }
 public enum CardSide { Left, Right, None, Any}
 public enum CardHeight { Low, High, None, Any}
-public enum CardResponseKind { None, Block, Dodge, Counter }
+public enum ResponseType { None, Block, Dodge, Counter }
 
 public enum CardSymbol
 {
@@ -33,6 +33,8 @@ public enum CardSymbol
     YellowHighRight,
     YellowLowLeft,
     YellowLowRight,
+    BlueHighNone,
+    BlueLowNone,
     None,
 }
 
@@ -185,6 +187,16 @@ public static class CardSymbolRules
                 color = CardColor.Yellow;
                 height = CardHeight.Low;
                 side = CardSide.Right;
+                break;
+            case CardSymbol.BlueHighNone:
+                color = CardColor.Blue;
+                height = CardHeight.High;
+                side = CardSide.None;
+                break;
+            case CardSymbol.BlueLowNone:
+                color = CardColor.Blue;
+                height = CardHeight.Low;
+                side = CardSide.None;
                 break;
             case CardSymbol.None:
             default:

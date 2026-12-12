@@ -59,6 +59,10 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: d4458504eee8f9c4f93007da6dd265d5, type: 3}
   - symbol: 22
     sprite: {fileID: 21300000, guid: 999b261b83cc5d744bf23da4f771f511, type: 3}
+  - symbol: 23
+    sprite: {fileID: 21300000, guid: 4c2a6ba4e09df7f409361d8c215571d0, type: 3}
+  - symbol: 24
+    sprite: {fileID: 21300000, guid: 07573ea958c22d24d97bed0b17cb67bf, type: 3}
   m_stars:
   - star: 0
     sprite: {fileID: 21300000, guid: 48a354b4dd935c649886140d54588de9, type: 3}

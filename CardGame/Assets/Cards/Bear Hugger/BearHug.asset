@@ -20,11 +20,16 @@ MonoBehaviour:
     <sprite=0>: Gain 2 health if this lands'
   cardType: 0
   star: 1
-  symbol: 0
+  symbol: 23
+  responseType: 0
   id: 1
   effect: {fileID: 11400000, guid: a11ec700000000000000000000000002, type: 2}
   cardDamage: 4
+  cardDaze: 0
   m_cantBeDodged: 0
   m_cantBeBlocked: 1
   m_cantBeCountered: 0
   m_canSpendStar: 1
+  cardsInCombo:
+    cards: []
+    isRandom: 0
