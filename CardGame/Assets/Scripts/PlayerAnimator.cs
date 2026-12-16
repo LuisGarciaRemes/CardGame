@@ -31,12 +31,18 @@ public class PlayerAnimator : MonoBehaviour
     private bool m_shouldSway;
     private bool m_shouldGainHealth;
     private bool m_shouldFlash;
+    private bool m_shouldKnockdown;
+    private bool m_shouldKnockout;
     private int m_pendingHealth;
     private float m_actionTime;
     private float m_swayTime;
     private float m_healthTime;
     private float m_flashTimer;
     private float m_blinkTimer;
+    private float m_knockdownTime;
+    private float m_knockoutTime;
+    [SerializeField] private float m_knockdownDuration = 1.0f;
+    [SerializeField] private float m_knockoutDuration = 1.5f;
 
     // Scale pulse shared by the star marker and the player icon.
     private class Pulse
@@ -95,7 +101,13 @@ public class PlayerAnimator : MonoBehaviour
     // Raised when an animation finishes and the displayed health should change.
     public event System.Action<int> HealthApplied;
 
-    public bool IsAnimating => m_shouldPunch || m_shouldSway || m_shouldGainHealth || m_tauntPulse.IsActive;
+    public bool IsAnimating =>
+        m_shouldPunch
+        || m_shouldSway
+        || m_shouldGainHealth
+        || m_shouldKnockdown
+        || m_shouldKnockout
+        || m_tauntPulse.IsActive;
 
     private void Awake()
     {
@@ -117,6 +129,8 @@ public class PlayerAnimator : MonoBehaviour
         UpdatePunch();
         UpdateSway();
         UpdateHealthGain();
+        UpdateKnockdown();
+        UpdateKnockout();
         m_starPulse.Tick();
         m_tauntPulse.Tick();
     }
@@ -165,6 +179,44 @@ public class PlayerAnimator : MonoBehaviour
         m_starPulse.Start(0.5f, m_pulseDuration);
     }
 
+    // Stub: replace with knockdown / get-up animation. Blocks IsAnimating until duration elapses.
+    public void PlayKnockdown()
+    {
+        Debug.Log("PlayerAnimator: PlayKnockdown (stub)");
+        RestoreCombatPose();
+        SetDazeStars(false);
+        m_shouldKnockdown = true;
+        m_knockdownTime = 0.0f;
+        m_shouldFlash = true;
+        m_flashTimer = 0.0f;
+    }
+
+    // Stub: replace with knockout animation. Blocks IsAnimating until duration elapses.
+    public void PlayKnockout()
+    {
+        Debug.Log("PlayerAnimator: PlayKnockout (stub)");
+        RestoreCombatPose();
+        SetDazeStars(false);
+        m_shouldKnockout = true;
+        m_knockoutTime = 0.0f;
+        m_shouldFlash = true;
+        m_flashTimer = 0.0f;
+    }
+
+    // Stub: replace with match-over celebration / defeat pose.
+    public void PlayGameOver(bool i_won)
+    {
+        Debug.Log(i_won ? "PlayerAnimator: PlayGameOver win (stub)" : "PlayerAnimator: PlayGameOver lose (stub)");
+        RestoreCombatPose();
+        if (i_won)
+            m_tauntPulse.Start(m_tauntPulseScale, m_pulseDuration);
+        else
+        {
+            m_shouldFlash = true;
+            m_flashTimer = m_flashTime;
+        }
+    }
+
     public void SetDazeStars(bool i_val)
     {
         m_dazeStars.SetActive(i_val);
@@ -180,12 +232,46 @@ public class PlayerAnimator : MonoBehaviour
         m_starPulse.Cancel();
         m_tauntPulse.Cancel();
         m_shouldGainHealth = false;
+        m_shouldKnockdown = false;
+        m_shouldKnockout = false;
         m_shouldFlash = false;
         m_flashTimer = 0.0f;
         m_blinkTimer = 0.0f;
+        m_knockdownTime = 0.0f;
+        m_knockoutTime = 0.0f;
         m_pendingHealth = 0;
         m_char.color = Color.white;
         m_chocoBar.gameObject.SetActive(false);
+    }
+
+    private void UpdateKnockdown()
+    {
+        if (!m_shouldKnockdown)
+            return;
+
+        m_knockdownTime += Time.deltaTime;
+        if (m_knockdownTime < Mathf.Max(0.01f, m_knockdownDuration))
+            return;
+
+        m_shouldKnockdown = false;
+        m_knockdownTime = 0.0f;
+        m_shouldFlash = false;
+        m_char.color = Color.white;
+    }
+
+    private void UpdateKnockout()
+    {
+        if (!m_shouldKnockout)
+            return;
+
+        m_knockoutTime += Time.deltaTime;
+        if (m_knockoutTime < Mathf.Max(0.01f, m_knockoutDuration))
+            return;
+
+        m_shouldKnockout = false;
+        m_knockoutTime = 0.0f;
+        m_shouldFlash = false;
+        m_char.color = Color.white;
     }
 
     private void StartPunch(bool i_isDodge)

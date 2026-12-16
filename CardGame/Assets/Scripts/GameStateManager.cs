@@ -28,6 +28,13 @@ public class GameStateManager : MonoBehaviour
     [SerializeField] private float m_turnHandoffDelay = 0.35f;
 
     private readonly HashSet<PlayerManagerScript> m_players = new HashSet<PlayerManagerScript>();
+    private int m_consecutiveAttackerPasses;
+
+    private bool m_pendingKnockdownRound;
+    private bool m_pendingGameOver;
+    private PlayerManagerScript m_pendingRoundAttacker;
+    private PlayerManagerScript m_pendingRoundDefender;
+    private PlayerManagerScript m_pendingGameOverLoser;
 
     private void Awake()
     {
@@ -38,6 +45,13 @@ public class GameStateManager : MonoBehaviour
 
     private void Update()
     {
+        if (m_pendingKnockdownRound || m_pendingGameOver)
+        {
+            if (!IsAnyCombatAnimating())
+                CompletePendingRoundTransition();
+            return;
+        }
+
         if (!m_handoffPending)
             return;
 
@@ -47,6 +61,8 @@ public class GameStateManager : MonoBehaviour
 
         CompleteTurnHandoff();
     }
+
+    public bool IsWaitingForRoundTransition => m_pendingKnockdownRound || m_pendingGameOver;
 
     public void SetAttackingPlayer(PlayerManagerScript i_attacker)
     {
@@ -141,8 +157,204 @@ public class GameStateManager : MonoBehaviour
         m_handoffActive = null;
         m_handoffClearPlayArea = false;
         m_handoffTimer = 0f;
+        m_consecutiveAttackerPasses = 0;
+        ClearPendingRoundTransition();
         ClearCombo();
         DisablePassButton();
+    }
+
+    public void ResetAttackerPassStreak()
+    {
+        m_consecutiveAttackerPasses = 0;
+    }
+
+    /// <summary>
+    /// Counts an open attacker pass. Returns true when the second consecutive one should start a new round.
+    /// Streak clears on new round start, or when an attack card is played.
+    /// </summary>
+    public bool NoteAttackerPass()
+    {
+        m_consecutiveAttackerPasses++;
+        if (m_consecutiveAttackerPasses < 2)
+            return false;
+
+        m_consecutiveAttackerPasses = 0;
+        return true;
+    }
+
+    /// <summary>
+    /// Non-KO knockdown: lock into RoundStart immediately, then enable draw after knockdown anim.
+    /// Knocked player attacks first.
+    /// </summary>
+    public void BeginKnockdownRound(PlayerManagerScript knockedPlayer)
+    {
+        if (m_isGameOver || knockedPlayer == null || m_pendingKnockdownRound || m_pendingGameOver)
+            return;
+
+        PlayerManagerScript opponent = FindOpponent(knockedPlayer);
+        if (opponent == null)
+            return;
+
+        LockIntoRoundStart(knockedPlayer, opponent, enableDraw: false);
+        m_pendingKnockdownRound = true;
+        m_pendingRoundAttacker = knockedPlayer;
+        m_pendingRoundDefender = opponent;
+    }
+
+    /// <summary>
+    /// Two consecutive attacker passes: new RoundStart with no health/daze changes.
+    /// Attacker/defender should already reflect normal priority pass before this is called.
+    /// </summary>
+    public void BeginPassStalemateRound()
+    {
+        if (m_isGameOver || m_attackingPlayer == null || m_defendingPlayer == null)
+            return;
+
+        BeginNewRound(m_attackingPlayer, m_defendingPlayer);
+    }
+
+    private void BeginNewRound(PlayerManagerScript attacker, PlayerManagerScript defender)
+    {
+        LockIntoRoundStart(attacker, defender, enableDraw: true);
+        ClearPlayAreaForNewRound();
+    }
+
+    private void LockIntoRoundStart(PlayerManagerScript attacker, PlayerManagerScript defender, bool enableDraw)
+    {
+        m_handoffPending = false;
+        m_handoffActive = null;
+        m_handoffClearPlayArea = false;
+        m_handoffTimer = 0f;
+        m_lastPlayedCard = null;
+        m_choiceCard = null;
+        m_choiceIsResponse = false;
+        m_consecutiveAttackerPasses = 0;
+        ClearCombo();
+        DisablePassButton();
+
+        m_currPhase = RoundPhase.RoundStart;
+        m_attackingPlayer = attacker;
+        m_defendingPlayer = defender;
+
+        foreach (PlayerManagerScript player in m_players)
+        {
+            if (player == null)
+                continue;
+
+            player.PrepareForNewRound(enableDraw);
+        }
+    }
+
+    private void ClearPlayAreaForNewRound()
+    {
+        if (NetworkClient.localPlayer == null)
+            return;
+
+        PlayerManagerScript local = NetworkClient.localPlayer.GetComponent<PlayerManagerScript>();
+        if (local != null)
+            local.CmdClearMyPlayArea();
+    }
+
+    private void CompletePendingRoundTransition()
+    {
+        if (m_pendingKnockdownRound)
+        {
+            m_pendingKnockdownRound = false;
+            PlayerManagerScript attacker = m_pendingRoundAttacker;
+            PlayerManagerScript defender = m_pendingRoundDefender;
+            m_pendingRoundAttacker = null;
+            m_pendingRoundDefender = null;
+
+            foreach (PlayerManagerScript player in m_players)
+            {
+                if (player != null)
+                    player.EnableRoundDraw();
+            }
+
+            if (attacker != null)
+                m_attackingPlayer = attacker;
+            if (defender != null)
+                m_defendingPlayer = defender;
+
+            ClearPlayAreaForNewRound();
+            return;
+        }
+
+        if (m_pendingGameOver)
+        {
+            m_pendingGameOver = false;
+            PlayerManagerScript loser = m_pendingGameOverLoser;
+            m_pendingGameOverLoser = null;
+            FinishGameOver(loser);
+        }
+    }
+
+    private void ClearPendingRoundTransition()
+    {
+        m_pendingKnockdownRound = false;
+        m_pendingGameOver = false;
+        m_pendingRoundAttacker = null;
+        m_pendingRoundDefender = null;
+        m_pendingGameOverLoser = null;
+    }
+
+    /// <summary>
+    /// Final KO: wait for knockout anim, then end the match. loser is the player who was knocked out.
+    /// </summary>
+    public void TriggerGameOver(PlayerManagerScript loser)
+    {
+        if (m_isGameOver || m_pendingGameOver)
+            return;
+
+        m_handoffPending = false;
+        m_handoffActive = null;
+        m_handoffClearPlayArea = false;
+        m_handoffTimer = 0f;
+        m_pendingKnockdownRound = false;
+        m_lastPlayedCard = null;
+        m_choiceCard = null;
+        m_choiceIsResponse = false;
+        ClearCombo();
+        DisablePassButton();
+
+        m_currPhase = RoundPhase.RoundEnd;
+        m_pendingGameOver = true;
+        m_pendingGameOverLoser = loser;
+
+        foreach (PlayerManagerScript player in m_players)
+        {
+            if (player == null)
+                continue;
+
+            player.SetCanPlayCards(false);
+            player.SetAllUnplayable();
+            player.SetCanDraw(false);
+        }
+    }
+
+    private void FinishGameOver(PlayerManagerScript loser)
+    {
+        m_isGameOver = true;
+        m_currPhase = RoundPhase.RoundEnd;
+        DisablePassButton();
+
+        PlayerManagerScript winner = loser != null ? FindOpponent(loser) : null;
+
+        foreach (PlayerManagerScript player in m_players)
+        {
+            if (player == null)
+                continue;
+
+            player.SetCanPlayCards(false);
+            player.SetAllUnplayable();
+            player.SetCanDraw(false);
+
+            PlayerInfo info = player.GetMyInfo();
+            if (info != null && info.Animator != null)
+                info.Animator.PlayGameOver(player == winner);
+        }
+
+        ClearPlayAreaForNewRound();
     }
 
     public bool IsHoldingForTurnHandoff => m_handoffPending;
@@ -280,6 +492,16 @@ public class GameStateManager : MonoBehaviour
     /// </summary>
     public void GivePriority(PlayerManagerScript activePlayer)
     {
+        if (m_isGameOver || m_pendingKnockdownRound || m_pendingGameOver || m_currPhase != RoundPhase.RoundMid)
+        {
+            m_handoffPending = false;
+            m_handoffActive = null;
+            m_handoffClearPlayArea = false;
+            m_handoffTimer = 0f;
+            DisablePassButton();
+            return;
+        }
+
         bool clearPlayArea = m_lastPlayedCard == null && !HasActiveCombo();
 
         m_handoffPending = true;
@@ -308,6 +530,12 @@ public class GameStateManager : MonoBehaviour
         m_handoffClearPlayArea = false;
         m_handoffTimer = 0f;
 
+        if (m_isGameOver || m_pendingKnockdownRound || m_pendingGameOver || m_currPhase != RoundPhase.RoundMid)
+        {
+            DisablePassButton();
+            return;
+        }
+
         if (clearPlayArea && NetworkClient.localPlayer != null)
         {
             PlayerManagerScript local = NetworkClient.localPlayer.GetComponent<PlayerManagerScript>();
@@ -320,6 +548,12 @@ public class GameStateManager : MonoBehaviour
 
     private void ApplyPriority(PlayerManagerScript activePlayer)
     {
+        if (m_isGameOver || m_pendingKnockdownRound || m_pendingGameOver || m_currPhase != RoundPhase.RoundMid)
+        {
+            DisablePassButton();
+            return;
+        }
+
         foreach (PlayerManagerScript player in m_players)
         {
             if (player == null)

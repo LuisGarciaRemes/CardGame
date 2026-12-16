@@ -180,6 +180,14 @@ public class DiscardPile : NetworkBehaviour
             NotifyOwner(true);
     }
 
+    public List<CardInfo> CopyPile()
+    {
+        if (PileList == null || PileList.Count == 0)
+            return new List<CardInfo>();
+
+        return new List<CardInfo>(PileList);
+    }
+
     public void ClearPile()
     {
         if (PileList != null)

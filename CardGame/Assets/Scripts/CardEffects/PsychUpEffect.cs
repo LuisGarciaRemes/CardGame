@@ -4,27 +4,27 @@ public class PsychUpEffect : CardEffect
 {
     public override void OnPlay(CardInstance card)
     {
-        Debug.Log("Psych Up Played");
     }
 
     public override void WithResponse(CardInstance card)
     {
-        Debug.Log("Psych Up with response");
         base.WithResponse(card);
     }
 
     public override void NoResponse(CardInstance card)
     {
-        Debug.Log("Psych Up no response");
+        PlayerManagerScript owner = card.IsOwner ? card.Player : Opponent(card);
+        if (owner == null)
+        {
+            base.NoResponse(card);
+            return;
+        }
 
-        if (card.StarWasSpent)
-            Debug.Log("Psych Up powered up");
+        // Only the owning client may issue the draw Command.
+        if (card.StarWasSpent && owner.isOwned)
+            owner.DrawOneCard();
 
-        if (card.IsOwner)
-            card.Player.ResetDaze();
-        else
-            Opponent(card).ResetDaze();
-
+        owner.ResetDaze();
         base.NoResponse(card);
     }
 }

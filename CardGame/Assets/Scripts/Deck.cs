@@ -37,29 +37,68 @@ public class Deck : NetworkBehaviour
         if (player == null || BoardManager.Instance == null || DeckList == null)
             return;
 
-        if (DeckList.Count > 0)
-        {
-            CardInfo tempinfo = DeckList[DeckList.Count - 1];
-            player.CmdSpawnCard(tempinfo.id);
-            DeckList.RemoveAt(DeckList.Count - 1);
-            CmdRemoveCardFromDeck();
-            player.SetCardsDrawn(player.GetCardsDrawn()+1);
+        CardInfo drawn = TakeTopCard();
+        if (drawn == null)
+            return;
 
-            if(player.GetCardsDrawn() == 7)
-            {
-                player.SetCanDraw(false);
-                player.SetCardsDrawn(0);
-            }
+        player.CmdSpawnCard(drawn.id);
+        player.SetCardsDrawn(player.GetCardsDrawn() + 1);
 
+        if (player.GetCardsDrawn() >= 7)
+            player.CompleteRoundDraw();
+
+        if (MusicManager.m_instance != null)
             MusicManager.m_instance.PlayDrawCard();
-        }
+    }
 
-        if(DeckList.Count <= 0)
+    /// <summary>
+    /// Mid-round draw (Psych Up, defender pass): card goes straight into hand, not to the cursor.
+    /// Does not count against the round-start draw-7 limit.
+    /// </summary>
+    public void DrawTopCardIntoHand()
+    {
+        if (player == null || BoardManager.Instance == null || DeckList == null)
+            return;
+
+        CardInfo drawn = TakeTopCard();
+        if (drawn == null)
+            return;
+
+        player.CmdSpawnCardInHand(drawn.id);
+
+        if (MusicManager.m_instance != null)
+            MusicManager.m_instance.PlayDrawCard();
+    }
+
+    private CardInfo TakeTopCard()
+    {
+        if (DeckList.Count <= 0)
         {
-            CardBack.SetActive(false);
+            player.ShuffleDiscardIntoDeck();
+            if (CardBack != null)
+                CardBack.SetActive(true);
         }
 
-        Amount.text = DeckList.Count.ToString();
+        if (DeckList.Count <= 0)
+        {
+            if (CardBack != null)
+                CardBack.SetActive(false);
+            if (Amount != null)
+                Amount.text = "0";
+            return null;
+        }
+
+        CardInfo top = DeckList[DeckList.Count - 1];
+        DeckList.RemoveAt(DeckList.Count - 1);
+        CmdRemoveCardFromDeck();
+
+        if (DeckList.Count <= 0 && CardBack != null)
+            CardBack.SetActive(false);
+
+        if (Amount != null)
+            Amount.text = DeckList.Count.ToString();
+
+        return top;
     }
 
     [Command]

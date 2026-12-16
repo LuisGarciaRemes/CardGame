@@ -49,7 +49,9 @@ public class PlayerManagerScript : NetworkBehaviour
     private bool m_localRoundReady = false;
 
     private int m_drawnThisRound = 0;
+    private bool m_roundDrawComplete = false;
     private bool m_spentStar = false;
+    private bool m_nextStrikeUndodgeable = false;
 
     public override void OnStartServer()
     {
@@ -83,6 +85,7 @@ public class PlayerManagerScript : NetworkBehaviour
         m_canPlay = false;
         m_isDazed = false;
         m_drawnThisRound = 0;
+        m_roundDrawComplete = false;
         m_spentStar = false;
         m_currDaze = 0;
         m_currStar = 0;
@@ -116,6 +119,7 @@ public class PlayerManagerScript : NetworkBehaviour
         m_canPlay = false;
         m_isDazed = false;
         m_drawnThisRound = 0;
+        m_roundDrawComplete = false;
         m_spentStar = false;
         m_currDaze = 0;
         m_currStar = 0;
@@ -237,6 +241,12 @@ public class PlayerManagerScript : NetworkBehaviour
         card.LoadCardInfo(info);
         card.SetCardState(CardInstance.CardState.Selected);
         RpcSetHeldCard(temp, i_id);
+    }
+
+    [Command]
+    public void CmdSpawnCardInHand(CardId id)
+    {
+        SpawnCardInHand(id);
     }
 
     [Server]
@@ -524,6 +534,9 @@ public class PlayerManagerScript : NetworkBehaviour
             m_myHeldCard.transform.localRotation = new Quaternion();
             m_myHeldCard = null;
         }
+
+        // Newly returned cards must pick up hand-limit / return outlines.
+        RefreshHandChoiceOutlines();
     }
 
 
@@ -882,10 +895,108 @@ public class PlayerManagerScript : NetworkBehaviour
             m_myInfo.Animator.PlayUnblockedPunch(m_health[m_currHealthIndex]);
         }
 
-        if(m_health[m_currHealthIndex] <= 0)
+        if (m_health[m_currHealthIndex] <= 0)
         {
-            //To do --- 1. Knock down stuff 2. Check if knock out
+            m_health[m_currHealthIndex] = 0;
+
+            // Dazed knockdown or final health bank is a KO.
+            if (m_isDazed || m_currDaze >= m_maxDaze || m_currHealthIndex >= m_health.Length - 1)
+                BeginKnockout();
+            else
+                BeginKnockdown();
         }
+    }
+
+    private void BeginKnockout()
+    {
+        if (m_myInfo != null && m_myInfo.Animator != null)
+            m_myInfo.Animator.PlayKnockout();
+
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.TriggerGameOver(this);
+    }
+
+    private void BeginKnockdown()
+    {
+        if (m_myInfo != null && m_myInfo.Animator != null)
+            m_myInfo.Animator.PlayKnockdown();
+
+        m_currHealthIndex++;
+        if (m_myInfo != null)
+            m_myInfo.UpdateHealth(m_health[m_currHealthIndex]);
+
+        ClearDazeState();
+        ResetDaze();
+
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.BeginKnockdownRound(this);
+    }
+
+    public void ArmNextStrikeUndodgeable()
+    {
+        m_nextStrikeUndodgeable = true;
+    }
+
+    public bool ConsumeNextStrikeUndodgeable()
+    {
+        if (!m_nextStrikeUndodgeable)
+            return false;
+
+        m_nextStrikeUndodgeable = false;
+        return true;
+    }
+
+    public void DrawOneCard()
+    {
+        if (m_myDeck != null)
+            m_myDeck.DrawTopCardIntoHand();
+    }
+
+    public void PrepareForNewRound(bool enableDraw = true)
+    {
+        m_readiedForRound = false;
+        m_localRoundReady = false;
+        m_drawnThisRound = 0;
+        m_roundDrawComplete = false;
+        m_spentStar = false;
+        m_nextStrikeUndodgeable = false;
+        ClearPileChoice();
+        SetCanPlayCards(false);
+        SetAllUnplayable();
+        SetCanDraw(enableDraw);
+
+        if (isOwned && HudManager.Instance != null && HudManager.Instance.Controls != null)
+            HudManager.Instance.Controls.HideActionButton();
+    }
+
+    public void EnableRoundDraw()
+    {
+        m_drawnThisRound = 0;
+        m_roundDrawComplete = false;
+        SetCanDraw(true);
+    }
+
+    public bool HasFinishedRoundDraw => m_roundDrawComplete;
+
+    public void CompleteRoundDraw()
+    {
+        m_roundDrawComplete = true;
+        m_drawnThisRound = 7;
+        SetCanDraw(false);
+    }
+
+    public bool IsReadyToConfirmRound()
+    {
+        return m_roundDrawComplete
+            && !m_localRoundReady
+            && GetHandCardCount() == 7
+            && !IsHoldingACard();
+    }
+
+    public void RefreshHandChoiceOutlines()
+    {
+        if (CanDiscard() || CanReturn())
+            RefreshChoiceCards();
     }
 
     public void BlockDamage()
@@ -916,7 +1027,51 @@ public class PlayerManagerScript : NetworkBehaviour
 
     public void ShuffleDiscardIntoDeck()
     {
-        //To do place discard into deck and shuffle
+        if (m_myDeck == null || m_myDiscard == null)
+            return;
+
+        List<CardInfo> discarded = m_myDiscard.CopyPile();
+        if (discarded.Count == 0)
+            return;
+
+        List<CardInfo> combined = new List<CardInfo>(m_myDeck.GetDeckList());
+        combined.AddRange(discarded);
+
+        for (int n = combined.Count; n > 1; n--)
+        {
+            int k = UnityEngine.Random.Range(0, n);
+            CardInfo value = combined[k];
+            combined[k] = combined[n - 1];
+            combined[n - 1] = value;
+        }
+
+        int[] order = new int[combined.Count];
+        for (int i = 0; i < combined.Count; i++)
+            order[i] = combined[i] != null ? (int)combined[i].id : 0;
+
+        m_myDiscard.ClearPile();
+        m_myDeck.SetDeckOrder(order);
+
+        if (isOwned)
+            CmdSyncDeckAfterShuffle(order);
+    }
+
+    [Command]
+    private void CmdSyncDeckAfterShuffle(int[] order)
+    {
+        RpcSyncDeckAfterShuffle(order);
+    }
+
+    [ClientRpc]
+    private void RpcSyncDeckAfterShuffle(int[] order)
+    {
+        if (isOwned)
+            return;
+
+        if (m_myDiscard != null)
+            m_myDiscard.ClearPile();
+        if (m_myDeck != null)
+            m_myDeck.SetDeckOrder(order);
     }
 
     private static int[] BuildShuffledOrder(List<CardInfo> list)
@@ -1551,6 +1706,12 @@ public class PlayerManagerScript : NetworkBehaviour
         }
 
         CardInstance lastPlayed = GameStateManager.m_instance.GetLastPlayedCard();
+        bool wasAttacker = this == GameStateManager.m_instance.GetAttackingPlayer();
+        bool openAttackerPass = wasAttacker
+            && lastPlayed == null
+            && !GameStateManager.m_instance.HasActiveCombo()
+            && GameStateManager.m_instance.GetCurrPhase() == GameStateManager.RoundPhase.RoundMid;
+
         if (lastPlayed != null && lastPlayed.IsConstituent && GameStateManager.m_instance.HasActiveCombo())
         {
             GameStateManager.m_instance.FailCombo();
@@ -1567,14 +1728,29 @@ public class PlayerManagerScript : NetworkBehaviour
             m_spentStar = false;
         }
 
+        // Knockdown / KO / stalemate may have already left RoundMid — do not hand priority back.
+        if (GameStateManager.m_instance.IsGameOver()
+            || GameStateManager.m_instance.IsWaitingForRoundTransition
+            || GameStateManager.m_instance.GetCurrPhase() != GameStateManager.RoundPhase.RoundMid)
+        {
+            return;
+        }
+
         if (GameStateManager.m_instance.HasActiveCombo())
         {
             GameStateManager.m_instance.GivePriority(GameStateManager.m_instance.GetComboDefender());
             return;
         }
 
-        if (this == GameStateManager.m_instance.GetAttackingPlayer())
+        if (wasAttacker)
             GameStateManager.m_instance.SwapAttackingPlayer();
+
+        // Two open attacker passes in a row: new round after the normal attacker swap.
+        if (openAttackerPass && GameStateManager.m_instance.NoteAttackerPass())
+        {
+            GameStateManager.m_instance.BeginPassStalemateRound();
+            return;
+        }
 
         GameStateManager.m_instance.GivePriority(GetOppPlayer());
     }

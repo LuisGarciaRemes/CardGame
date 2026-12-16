@@ -237,6 +237,13 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
     [ClientRpc]
     public void RpcPlayCard(CardHeight resolvedHeight, CardSide resolvedSide)
     {
+        // Blue/Yellow attacks break the consecutive attacker-pass streak.
+        if (GameStateManager.m_instance != null
+            && (m_cardColor == CardColor.Blue || m_cardColor == CardColor.Yellow))
+        {
+            GameStateManager.m_instance.ResetAttackerPassStreak();
+        }
+
         PlayerManagerScript owner = m_owner;
         if (owner == null && m_player != null)
             owner = isOwned ? m_player : m_player.GetOppPlayer();
@@ -266,6 +273,9 @@ public class CardInstance : NetworkBehaviour, ClickableInterface
             m_symbol = CardSymbolRules.GetSymbol(m_cardColor, m_cardHeight, m_cardSide);
             m_ui.SetSymbol(m_symbol);
         }
+
+        if (CardType == CardType.Strike && owner != null && owner.ConsumeNextStrikeUndodgeable())
+            SetUndodgeableOverride();
 
         if (IsCombo)
         {

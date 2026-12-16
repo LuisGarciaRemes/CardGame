@@ -15,10 +15,13 @@ public class RisingUppercutEffect : CardEffect
 
     public override void NoResponse(CardInstance card)
     {
-        Debug.Log("Rising Uppercut no response");
-
+        // Printed cardDaze already applied on connect; star adds one more.
         if (card.StarWasSpent)
-            Debug.Log("Rising Uppercut powered up");
+        {
+            PlayerManagerScript target = card.IsOwner ? Opponent(card) : card.Player;
+            if (target != null)
+                target.AddDaze(2);
+        }
 
         base.NoResponse(card);
     }

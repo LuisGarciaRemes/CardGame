@@ -55,8 +55,8 @@ public class MouseControls : MonoBehaviour
         }
 
         if (!GameStateManager.m_instance.IsGameOver()
-            && m_player.GetHandCardCount() == 7
-            && !m_player.HasReadiedForRound)
+            && GameStateManager.m_instance.GetCurrPhase() == GameStateManager.RoundPhase.RoundStart
+            && m_player.IsReadyToConfirmRound())
         {
             MusicManager.m_instance.PlayClick();
             m_player.ReadyForRound();
@@ -77,6 +77,12 @@ public class MouseControls : MonoBehaviour
         MusicManager.m_instance.PlayClick();
         DisablePassButton();
         m_player.CancelDiscardCost();
+    
+        if(m_player == GameStateManager.m_instance.GetDefendingPlayer())
+        {
+            m_player.DrawOneCard();
+        }
+
         m_player.CmdPassTheTurn();
     }
 
@@ -150,7 +156,10 @@ public class MouseControls : MonoBehaviour
             {
                 c.OnClick(currZone);
             }
-            else if (currZone == GameZone.Deck && m_player.CanDrawCards())
+            else if (currZone == GameZone.Deck
+                && m_player.CanDrawCards()
+                && (GameStateManager.m_instance == null
+                    || GameStateManager.m_instance.GetCurrPhase() == GameStateManager.RoundPhase.RoundStart))
             {
                 m_player.GetMyDeck().DrawTopCard();
             }
@@ -187,26 +196,62 @@ public class MouseControls : MonoBehaviour
             return;
         }
 
-        if (GameStateManager.m_instance != null
-            && GameStateManager.m_instance.GetCurrPhase() == GameStateManager.RoundPhase.RoundStart
-            && m_player.GetHandCardCount() >= 7)
+        if (GameStateManager.m_instance == null)
+            return;
+
+        if (GameStateManager.m_instance.GetCurrPhase() == GameStateManager.RoundPhase.RoundStart)
         {
+            // Round-start is draw / discard / ready only — never keep Pass up from the prior turn.
+            DisablePassButton();
+
+            if (GameStateManager.m_instance.IsWaitingForRoundTransition)
+            {
+                SetReadyButtonActive(false);
+                HideWaitingForOpponent();
+                return;
+            }
+
             if (m_player.HasReadiedForRound)
             {
                 ShowWaitingForOpponent();
                 SetReadyButtonActive(false);
+                return;
             }
-            else if (m_player.GetHandCardCount() > 7 || (m_player.IsInHandLimit() && m_player.IsHoldingACard()))
+
+            HideWaitingForOpponent();
+            SetReadyButtonActive(false);
+
+            // Wait until the full new 7 are drawn before hand-limit discard or ready.
+            if (!m_player.HasFinishedRoundDraw)
             {
-                SetReadyButtonActive(false);
-                m_player.BeginHandLimit();
+                m_player.EndHandLimit();
+                return;
             }
-            else
+
+            // Don't evaluate ready / hand-limit while a drawn card is still on the cursor.
+            if (m_player.IsHoldingACard())
+            {
+                if (m_player.IsInHandLimit() || m_player.GetHandCardCount() > 7)
+                    m_player.BeginHandLimit();
+                return;
+            }
+
+            if (m_player.GetHandCardCount() > 7)
+            {
+                m_player.BeginHandLimit();
+                return;
+            }
+
+            if (m_player.IsReadyToConfirmRound())
             {
                 m_player.EndHandLimit();
                 SetReadyButtonActive(true);
             }
+
+            return;
         }
+
+        SetReadyButtonActive(false);
     }
 
     public void SetPlayer(PlayerManagerScript i_player)
