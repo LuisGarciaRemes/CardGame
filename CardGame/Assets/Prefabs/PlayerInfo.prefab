@@ -196,6 +196,8 @@ MonoBehaviour:
   m_swaySwings: 2
   m_pulseDuration: 1.5
   m_tauntPulseScale: 1.5
+  m_knockdownDuration: 1
+  m_knockoutDuration: 1.5
 --- !u!1 &2824027491865366143
 GameObject:
   m_ObjectHideFlags: 0
@@ -484,10 +486,10 @@ MonoBehaviour:
   - 0
   - 2
   - 4
-  xRadius: 40
-  yRadius: 20
+  xRadius: 30
+  yRadius: 15
   speed: 2.5
-  rotSpeed: 0.25
+  rotSpeed: 0.5
 --- !u!1 &3396560823797788864
 GameObject:
   m_ObjectHideFlags: 0

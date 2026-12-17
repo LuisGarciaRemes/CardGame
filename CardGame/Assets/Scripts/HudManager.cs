@@ -10,6 +10,9 @@ public class HudManager : MonoBehaviour
     [SerializeField] private CharSelect m_characterSelect;
     [SerializeField] private MouseControls m_controls;
     [SerializeField] private SelectHeightAndSideUI m_selectHeightAndSideUI;
+    [SerializeField] private BellAnimator m_bellAnim;
+
+    [SerializeField] private CountdownAnimator m_countdownAnim;
 
     private void Awake()
     {
@@ -34,6 +37,8 @@ public class HudManager : MonoBehaviour
     public CharSelect CharacterSelect => m_characterSelect;
     public MouseControls Controls => m_controls;
     public SelectHeightAndSideUI SelectHeightAndSide => m_selectHeightAndSideUI;
+    public BellAnimator BellAnimator => m_bellAnim;
+    public CountdownAnimator CountdownAnimator => m_countdownAnim;
 
     public void PrepareForNewMatch(bool clearSpawnedPieces)
     {
@@ -51,6 +56,12 @@ public class HudManager : MonoBehaviour
 
         if (m_selectHeightAndSideUI != null)
             m_selectHeightAndSideUI.Hide();
+
+        if (m_bellAnim != null)
+            m_bellAnim.Reset();
+
+        if (m_countdownAnim != null)
+            m_countdownAnim.Reset();
 
         SetCharacterSelectVisible(true);
 

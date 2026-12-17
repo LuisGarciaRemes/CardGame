@@ -211,6 +211,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &540007673 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2948768352572529558, guid: 3ca6dc519403ac44bb8154d927d9cc35,
+    type: 3}
+  m_PrefabInstance: {fileID: 1040442002110260172}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87c442bf7da9bf145b03a8e855f06e73, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CountdownAnimator
 --- !u!850595691 &645641879
 LightingSettings:
   m_ObjectHideFlags: 0
@@ -515,6 +527,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 66c26ea1ba70d964a83cf7819e6df43e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &1697346988 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1382412200279099884, guid: 3ca6dc519403ac44bb8154d927d9cc35,
+    type: 3}
+  m_PrefabInstance: {fileID: 1040442002110260172}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44a811816be57684cade433f41aa862f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BellAnimator
 --- !u!1001 &1757271388
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1076,6 +1100,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7619705444094866470, guid: 8020ac9321432ef4e8b9612ecb9fe188,
         type: 3}
+      propertyPath: m_bellAnim
+      value: 
+      objectReference: {fileID: 1697346988}
+    - target: {fileID: 7619705444094866470, guid: 8020ac9321432ef4e8b9612ecb9fe188,
+        type: 3}
       propertyPath: m_controls
       value: 
       objectReference: {fileID: 1757271389}
@@ -1089,6 +1118,11 @@ PrefabInstance:
       propertyPath: m_opponentInfo
       value: 
       objectReference: {fileID: 910000018}
+    - target: {fileID: 7619705444094866470, guid: 8020ac9321432ef4e8b9612ecb9fe188,
+        type: 3}
+      propertyPath: m_countdownAnim
+      value: 
+      objectReference: {fileID: 540007673}
     - target: {fileID: 7619705444094866470, guid: 8020ac9321432ef4e8b9612ecb9fe188,
         type: 3}
       propertyPath: m_characterSelect

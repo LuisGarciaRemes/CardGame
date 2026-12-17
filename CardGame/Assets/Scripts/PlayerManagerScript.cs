@@ -863,14 +863,11 @@ public class PlayerManagerScript : NetworkBehaviour
 
         PlayerManagerScript attacker = GameStateManager.m_instance.GetAttackingPlayer();
 
-        if (local == attacker)
-        {
-            if (MusicManager.m_instance != null)
-            {
-                MusicManager.m_instance.PlayFight();
-                MusicManager.m_instance.PlayBell();
-            }
-        }
+        if (HudManager.Instance != null && HudManager.Instance.BellAnimator != null)
+            HudManager.Instance.BellAnimator.PlayAnimation();
+
+        if (MusicManager.m_instance != null)
+            MusicManager.m_instance.PlayFight();
 
         GameStateManager.m_instance.GivePriority(attacker);
     }
@@ -899,21 +896,28 @@ public class PlayerManagerScript : NetworkBehaviour
         {
             m_health[m_currHealthIndex] = 0;
 
-            // Dazed knockdown or final health bank is a KO.
-            if (m_isDazed || m_currDaze >= m_maxDaze || m_currHealthIndex >= m_health.Length - 1)
-                BeginKnockout();
+            bool isThirdKnockdown = m_currHealthIndex >= m_health.Length - 1;
+            bool isDazedKO = m_isDazed || m_currDaze >= m_maxDaze;
+
+            // Dazed knockdown (KO) or final health bank (TKO on 3rd knockdown).
+            if (isDazedKO || isThirdKnockdown)
+                BeginKnockout(isThirdKnockdown);
             else
                 BeginKnockdown();
         }
     }
 
-    private void BeginKnockout()
+    private void BeginKnockout(bool isTKO)
     {
-        if (m_myInfo != null && m_myInfo.Animator != null)
-            m_myInfo.Animator.PlayKnockout();
+        if (m_myInfo != null)
+        {
+            m_myInfo.UpdateHealth(0);
+            if (m_myInfo.Animator != null)
+                m_myInfo.Animator.PlayKnockout();
+        }
 
         if (GameStateManager.m_instance != null)
-            GameStateManager.m_instance.TriggerGameOver(this);
+            GameStateManager.m_instance.TriggerGameOver(this, isTKO);
     }
 
     private void BeginKnockdown()
@@ -930,6 +934,16 @@ public class PlayerManagerScript : NetworkBehaviour
 
         if (GameStateManager.m_instance != null)
             GameStateManager.m_instance.BeginKnockdownRound(this);
+
+        if (isServer)
+            RpcSetKnockdownCount(UnityEngine.Random.Range(3, 10));
+    }
+
+    [ClientRpc]
+    private void RpcSetKnockdownCount(int count)
+    {
+        if (GameStateManager.m_instance != null)
+            GameStateManager.m_instance.SetKnockdownCountdownTarget(count);
     }
 
     public void ArmNextStrikeUndodgeable()

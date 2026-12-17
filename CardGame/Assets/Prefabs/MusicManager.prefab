@@ -49,7 +49,7 @@ AudioSource:
   m_Volume: 0.5
   m_Pitch: 1
   Loop: 1
-  Mute: 1
+  Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
   Priority: 128
@@ -159,3 +159,16 @@ MonoBehaviour:
   m_gainStar: {fileID: 8300000, guid: 3ff7e9c97fb73394fba29fc93878ad10, type: 3}
   m_loseStar: {fileID: 8300000, guid: e1298d32eece14f479d8411afaf9c70d, type: 3}
   m_drawCard: {fileID: 8300000, guid: cd1037037b5bb124ca87eac74cd99d69, type: 3}
+  m_countdown:
+  - {fileID: 8300000, guid: 21f461a2a03f3dd478ff2eb89cd0899a, type: 3}
+  - {fileID: 8300000, guid: acb0a9e29cde2044d89e7f5edfbe68e1, type: 3}
+  - {fileID: 8300000, guid: f0db076ec63380640a772a0b8b312069, type: 3}
+  - {fileID: 8300000, guid: 73cff70bc7e117b4fb31b94bbd29a692, type: 3}
+  - {fileID: 8300000, guid: d4d74567f81ca7647bd9256143d209df, type: 3}
+  - {fileID: 8300000, guid: da03c74a11adea7498ecad252597a797, type: 3}
+  - {fileID: 8300000, guid: 2f1f83ae58f60b240b4ac330bd088548, type: 3}
+  - {fileID: 8300000, guid: b9f03732ff205fa44b9ef14082f050d1, type: 3}
+  - {fileID: 8300000, guid: 280f12cb1dcf71345b60367c6664c3b0, type: 3}
+  - {fileID: 8300000, guid: 84f79c4bccf08854b8c2ffc978d4b3b7, type: 3}
+  m_tko: {fileID: 8300000, guid: e3881cfb166a0124680a8ff23d14af96, type: 3}
+  m_ko: {fileID: 8300000, guid: 542b441ff0ba1264ba04e36a731e9a5b, type: 3}

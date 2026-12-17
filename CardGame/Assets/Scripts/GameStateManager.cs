@@ -30,8 +30,13 @@ public class GameStateManager : MonoBehaviour
     private readonly HashSet<PlayerManagerScript> m_players = new HashSet<PlayerManagerScript>();
     private int m_consecutiveAttackerPasses;
 
+    private enum TransitionStage { None, PlayingBell, WaitingForCount, PlayingCountdown }
+
     private bool m_pendingKnockdownRound;
     private bool m_pendingGameOver;
+    private bool m_pendingIsTKO;
+    private int m_pendingCountdownTarget = -1;
+    private TransitionStage m_transitionStage = TransitionStage.None;
     private PlayerManagerScript m_pendingRoundAttacker;
     private PlayerManagerScript m_pendingRoundDefender;
     private PlayerManagerScript m_pendingGameOverLoser;
@@ -47,8 +52,7 @@ public class GameStateManager : MonoBehaviour
     {
         if (m_pendingKnockdownRound || m_pendingGameOver)
         {
-            if (!IsAnyCombatAnimating())
-                CompletePendingRoundTransition();
+            UpdatePendingRoundTransition();
             return;
         }
 
@@ -196,9 +200,23 @@ public class GameStateManager : MonoBehaviour
             return;
 
         LockIntoRoundStart(knockedPlayer, opponent, enableDraw: false);
+        ClearPlayAreaForNewRound();
         m_pendingKnockdownRound = true;
+        m_pendingIsTKO = false;
+        m_pendingCountdownTarget = -1;
         m_pendingRoundAttacker = knockedPlayer;
         m_pendingRoundDefender = opponent;
+        StartTransitionBell();
+    }
+
+    public void SetKnockdownCountdownTarget(int count)
+    {
+        if (!m_pendingKnockdownRound || m_pendingIsTKO)
+            return;
+
+        m_pendingCountdownTarget = count;
+        if (m_transitionStage == TransitionStage.WaitingForCount)
+            StartTransitionCountdown();
     }
 
     /// <summary>
@@ -229,7 +247,7 @@ public class GameStateManager : MonoBehaviour
         m_choiceCard = null;
         m_choiceIsResponse = false;
         m_consecutiveAttackerPasses = 0;
-        ClearCombo();
+        FinishCombo();
         DisablePassButton();
 
         m_currPhase = RoundPhase.RoundStart;
@@ -252,7 +270,67 @@ public class GameStateManager : MonoBehaviour
 
         PlayerManagerScript local = NetworkClient.localPlayer.GetComponent<PlayerManagerScript>();
         if (local != null)
+        {
+            local.HideHighlightedCard();
             local.CmdClearMyPlayArea();
+        }
+    }
+
+    private void StartTransitionBell()
+    {
+        m_transitionStage = TransitionStage.PlayingBell;
+        BellAnimator bell = HudManager.Instance != null ? HudManager.Instance.BellAnimator : null;
+        if (bell != null)
+            bell.PlayAnimation();
+    }
+
+    private void StartTransitionCountdown()
+    {
+        CountdownAnimator countdown = HudManager.Instance != null ? HudManager.Instance.CountdownAnimator : null;
+        if (countdown == null)
+        {
+            m_transitionStage = TransitionStage.None;
+            CompletePendingRoundTransition();
+            return;
+        }
+
+        m_transitionStage = TransitionStage.PlayingCountdown;
+        if (m_pendingIsTKO)
+            countdown.PlayTKO();
+        else
+            countdown.PlayCountdown(m_pendingCountdownTarget);
+    }
+
+    private void UpdatePendingRoundTransition()
+    {
+        BellAnimator bell = HudManager.Instance != null ? HudManager.Instance.BellAnimator : null;
+        CountdownAnimator countdown = HudManager.Instance != null ? HudManager.Instance.CountdownAnimator : null;
+
+        switch (m_transitionStage)
+        {
+            case TransitionStage.PlayingBell:
+                if (bell != null && bell.IsPlaying)
+                    return;
+
+                if (m_pendingIsTKO || m_pendingCountdownTarget > 0)
+                    StartTransitionCountdown();
+                else
+                    m_transitionStage = TransitionStage.WaitingForCount;
+                return;
+
+            case TransitionStage.WaitingForCount:
+                if (m_pendingCountdownTarget > 0)
+                    StartTransitionCountdown();
+                return;
+
+            case TransitionStage.PlayingCountdown:
+                if ((countdown != null && countdown.IsPlaying) || IsAnyCombatAnimating())
+                    return;
+
+                m_transitionStage = TransitionStage.None;
+                CompletePendingRoundTransition();
+                return;
+        }
     }
 
     private void CompletePendingRoundTransition()
@@ -260,10 +338,15 @@ public class GameStateManager : MonoBehaviour
         if (m_pendingKnockdownRound)
         {
             m_pendingKnockdownRound = false;
+            m_pendingIsTKO = false;
+            m_pendingCountdownTarget = -1;
             PlayerManagerScript attacker = m_pendingRoundAttacker;
             PlayerManagerScript defender = m_pendingRoundDefender;
             m_pendingRoundAttacker = null;
             m_pendingRoundDefender = null;
+
+            if (attacker != null && attacker.GetMyInfo() != null && attacker.GetMyInfo().Animator != null)
+                attacker.GetMyInfo().Animator.StandUp();
 
             foreach (PlayerManagerScript player in m_players)
             {
@@ -283,6 +366,8 @@ public class GameStateManager : MonoBehaviour
         if (m_pendingGameOver)
         {
             m_pendingGameOver = false;
+            m_pendingIsTKO = false;
+            m_pendingCountdownTarget = -1;
             PlayerManagerScript loser = m_pendingGameOverLoser;
             m_pendingGameOverLoser = null;
             FinishGameOver(loser);
@@ -293,15 +378,18 @@ public class GameStateManager : MonoBehaviour
     {
         m_pendingKnockdownRound = false;
         m_pendingGameOver = false;
+        m_pendingIsTKO = false;
+        m_pendingCountdownTarget = -1;
+        m_transitionStage = TransitionStage.None;
         m_pendingRoundAttacker = null;
         m_pendingRoundDefender = null;
         m_pendingGameOverLoser = null;
     }
 
     /// <summary>
-    /// Final KO: wait for knockout anim, then end the match. loser is the player who was knocked out.
+    /// Final KO: play bell then countdown to 10 (or TKO on 3rd knockdown), then end the match.
     /// </summary>
-    public void TriggerGameOver(PlayerManagerScript loser)
+    public void TriggerGameOver(PlayerManagerScript loser, bool isTKO = false)
     {
         if (m_isGameOver || m_pendingGameOver)
             return;
@@ -314,11 +402,13 @@ public class GameStateManager : MonoBehaviour
         m_lastPlayedCard = null;
         m_choiceCard = null;
         m_choiceIsResponse = false;
-        ClearCombo();
+        FinishCombo();
         DisablePassButton();
 
         m_currPhase = RoundPhase.RoundEnd;
         m_pendingGameOver = true;
+        m_pendingIsTKO = isTKO;
+        m_pendingCountdownTarget = isTKO ? -1 : 10;
         m_pendingGameOverLoser = loser;
 
         foreach (PlayerManagerScript player in m_players)
@@ -330,6 +420,9 @@ public class GameStateManager : MonoBehaviour
             player.SetAllUnplayable();
             player.SetCanDraw(false);
         }
+
+        ClearPlayAreaForNewRound();
+        StartTransitionBell();
     }
 
     private void FinishGameOver(PlayerManagerScript loser)
@@ -424,10 +517,13 @@ public class GameStateManager : MonoBehaviour
 
             m_lastPlayedCard = part;
             part.ApplyUnansweredHit();
+
+            if (m_isGameOver || IsWaitingForRoundTransition || m_currPhase != RoundPhase.RoundMid)
+                break;
         }
         m_resolvingComboFail = false;
 
-        if (m_comboDefender != null)
+        if (m_comboDefender != null && !m_isGameOver && !IsWaitingForRoundTransition && m_currPhase == RoundPhase.RoundMid)
             m_comboDefender.CommitDazeIfFull();
 
         FinishCombo();

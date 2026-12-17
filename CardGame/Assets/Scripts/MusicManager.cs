@@ -18,6 +18,9 @@ public class MusicManager : MonoBehaviour
     [SerializeField] private AudioClip m_gainStar;
     [SerializeField] private AudioClip m_loseStar;
     [SerializeField] private AudioClip m_drawCard;
+    [SerializeField] private AudioClip[] m_countdown;
+    [SerializeField] private AudioClip m_tko;
+    [SerializeField] private AudioClip m_ko;
 
     private void Awake()
     {
@@ -91,5 +94,21 @@ public class MusicManager : MonoBehaviour
     public void PlayDrawCard()
     {
         source.PlayOneShot(m_drawCard, 0.5f);
+    }
+
+    public void PlayCountdown(int number)
+    {
+        if(number < m_countdown.Length)
+            source.PlayOneShot(m_countdown[number],0.5f);
+    }
+
+    public void PlayTKO()
+    {
+        source.PlayOneShot(m_tko, 0.5f);
+    }
+
+    public void PlayKO()
+    {
+        source.PlayOneShot(m_ko, 0.5f);
     }
 }

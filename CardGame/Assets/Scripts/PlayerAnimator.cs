@@ -22,6 +22,7 @@ public class PlayerAnimator : MonoBehaviour
     private Vector2 m_gloveHome;
     private Vector2 m_markerHome;
     private Vector2 m_chocoHome;
+    private Quaternion m_charHomeRotation = Quaternion.identity;
     private Pulse m_starPulse;
     private Pulse m_tauntPulse;
 
@@ -120,6 +121,8 @@ public class PlayerAnimator : MonoBehaviour
         m_gloveHome = m_attackingGlove.anchoredPosition;
         m_markerHome = m_marker.anchoredPosition;
         m_chocoHome = m_chocoBar.anchoredPosition;
+        if (m_char != null)
+            m_charHomeRotation = m_char.rectTransform.localRotation;
         m_started = true;
     }
 
@@ -179,42 +182,53 @@ public class PlayerAnimator : MonoBehaviour
         m_starPulse.Start(0.5f, m_pulseDuration);
     }
 
-    // Stub: replace with knockdown / get-up animation. Blocks IsAnimating until duration elapses.
     public void PlayKnockdown()
     {
-        Debug.Log("PlayerAnimator: PlayKnockdown (stub)");
         RestoreCombatPose();
         SetDazeStars(false);
+        SetCharDownPose(true);
         m_shouldKnockdown = true;
         m_knockdownTime = 0.0f;
-        m_shouldFlash = true;
+        m_shouldFlash = false;
         m_flashTimer = 0.0f;
+        FlashRed();
     }
 
-    // Stub: replace with knockout animation. Blocks IsAnimating until duration elapses.
     public void PlayKnockout()
     {
-        Debug.Log("PlayerAnimator: PlayKnockout (stub)");
         RestoreCombatPose();
         SetDazeStars(false);
+        SetCharDownPose(true);
         m_shouldKnockout = true;
         m_knockoutTime = 0.0f;
-        m_shouldFlash = true;
+        m_shouldFlash = false;
         m_flashTimer = 0.0f;
+        FlashRed();
     }
 
-    // Stub: replace with match-over celebration / defeat pose.
+    public void StandUp()
+    {
+        m_shouldKnockdown = false;
+        m_knockdownTime = 0.0f;
+        m_shouldFlash = false;
+        m_flashTimer = 0.0f;
+        m_blinkTimer = 0.0f;
+        if (m_char != null)
+            m_char.color = Color.white;
+        SetCharDownPose(false);
+    }
+
     public void PlayGameOver(bool i_won)
     {
-        Debug.Log(i_won ? "PlayerAnimator: PlayGameOver win (stub)" : "PlayerAnimator: PlayGameOver lose (stub)");
         RestoreCombatPose();
         if (i_won)
             m_tauntPulse.Start(m_tauntPulseScale, m_pulseDuration);
-        else
-        {
-            m_shouldFlash = true;
-            m_flashTimer = m_flashTime;
-        }
+    }
+
+    private void SetCharDownPose(bool down)
+    {
+        if (m_char != null)
+            m_char.rectTransform.localRotation = down ? Quaternion.Euler(0.0f, 0.0f, 90.0f) : m_charHomeRotation;
     }
 
     public void SetDazeStars(bool i_val)
@@ -240,7 +254,9 @@ public class PlayerAnimator : MonoBehaviour
         m_knockdownTime = 0.0f;
         m_knockoutTime = 0.0f;
         m_pendingHealth = 0;
-        m_char.color = Color.white;
+        if (m_char != null)
+            m_char.color = Color.white;
+        SetCharDownPose(false);
         m_chocoBar.gameObject.SetActive(false);
     }
 
