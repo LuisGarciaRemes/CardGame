@@ -192,7 +192,7 @@ public class MouseControls : MonoBehaviour
 
         if (GameStateManager.m_instance != null && GameStateManager.m_instance.IsGameOver())
         {
-            SetReadyButtonActive(true);
+            SetReadyButtonActive(false);
             return;
         }
 

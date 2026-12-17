@@ -10,6 +10,7 @@ public class PlayerAnimator : MonoBehaviour
     [SerializeField] private GameObject m_blockingGloves;
     [SerializeField] private RectTransform m_chocoBar;
     [SerializeField] private GameObject m_dazeStars;
+    [SerializeField] private RectTransform m_belt;
 
     [SerializeField] private float m_actionDuration = 0.3f;
     [SerializeField] private float m_flashTime = 1.0f;
@@ -18,6 +19,8 @@ public class PlayerAnimator : MonoBehaviour
     [SerializeField] private int m_swaySwings = 2;
     [SerializeField] private float m_pulseDuration = 1.5f;
     [SerializeField] private float m_tauntPulseScale = 1.5f;
+    [SerializeField] private float m_winBounceDistance = 20.0f;
+    [SerializeField] private float m_winBounceSpeed = 6.0f;
 
     private Vector2 m_gloveHome;
     private Vector2 m_markerHome;
@@ -34,6 +37,7 @@ public class PlayerAnimator : MonoBehaviour
     private bool m_shouldFlash;
     private bool m_shouldKnockdown;
     private bool m_shouldKnockout;
+    private bool m_shouldCelebrate;
     private int m_pendingHealth;
     private float m_actionTime;
     private float m_swayTime;
@@ -42,6 +46,7 @@ public class PlayerAnimator : MonoBehaviour
     private float m_blinkTimer;
     private float m_knockdownTime;
     private float m_knockoutTime;
+    private float m_winTime;
     [SerializeField] private float m_knockdownDuration = 1.0f;
     [SerializeField] private float m_knockoutDuration = 1.5f;
 
@@ -123,6 +128,8 @@ public class PlayerAnimator : MonoBehaviour
         m_chocoHome = m_chocoBar.anchoredPosition;
         if (m_char != null)
             m_charHomeRotation = m_char.rectTransform.localRotation;
+        if (m_belt != null && !m_shouldCelebrate)
+            m_belt.gameObject.SetActive(false);
         m_started = true;
     }
 
@@ -134,6 +141,7 @@ public class PlayerAnimator : MonoBehaviour
         UpdateHealthGain();
         UpdateKnockdown();
         UpdateKnockout();
+        UpdateCelebrate();
         m_starPulse.Tick();
         m_tauntPulse.Tick();
     }
@@ -222,7 +230,36 @@ public class PlayerAnimator : MonoBehaviour
     {
         RestoreCombatPose();
         if (i_won)
-            m_tauntPulse.Start(m_tauntPulseScale, m_pulseDuration);
+        {
+            m_shouldCelebrate = true;
+            m_winTime = 0.0f;
+            if (m_belt != null)
+                m_belt.gameObject.SetActive(true);
+        }
+        else
+        {
+            StopCelebrate();
+        }
+    }
+
+    private void StopCelebrate()
+    {
+        m_shouldCelebrate = false;
+        m_winTime = 0.0f;
+        if (m_belt != null)
+            m_belt.gameObject.SetActive(false);
+        if (m_started && m_marker != null)
+            m_marker.anchoredPosition = m_markerHome;
+    }
+
+    private void UpdateCelebrate()
+    {
+        if (!m_shouldCelebrate || m_marker == null)
+            return;
+
+        m_winTime += Time.deltaTime;
+        float offset = Mathf.Abs(Mathf.Sin(m_winTime * m_winBounceSpeed)) * m_winBounceDistance;
+        m_marker.anchoredPosition = m_markerHome + (Vector2.up * offset);
     }
 
     private void SetCharDownPose(bool down)
@@ -242,6 +279,7 @@ public class PlayerAnimator : MonoBehaviour
             return;
 
         RestoreCombatPose();
+        StopCelebrate();
         SetDazeStars(false);
         m_starPulse.Cancel();
         m_tauntPulse.Cancel();
