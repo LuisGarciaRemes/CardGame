@@ -22,7 +22,11 @@ MonoBehaviour:
   id: 8
   effect: {fileID: 11400000, guid: a11ec700000000000000000000000010, type: 2}
   cardDamage: 0
+  cardDaze: 0
   m_cantBeDodged: 0
   m_cantBeBlocked: 0
   m_cantBeCountered: 0
   m_canSpendStar: 0
+  cardsInCombo:
+    cards: []
+    isRandom: 0
