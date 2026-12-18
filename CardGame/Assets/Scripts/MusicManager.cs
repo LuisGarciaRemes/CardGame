@@ -93,7 +93,7 @@ public class MusicManager : MonoBehaviour
 
     public void PlayDrawCard()
     {
-        source.PlayOneShot(m_drawCard, 0.5f);
+        source.PlayOneShot(m_drawCard, 1f);
     }
 
     public void PlayCountdown(int number)

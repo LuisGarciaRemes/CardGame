@@ -49,8 +49,8 @@ public class MouseControls : MonoBehaviour
 
         if (CountPlayers() == 2 && GameStateManager.m_instance.IsGameOver())
         {
-            m_player.CmdSetOpposingReferences();
             MusicManager.m_instance.PlayClick();
+            m_player.ReadyForRematch();
             return;
         }
 
@@ -192,7 +192,16 @@ public class MouseControls : MonoBehaviour
 
         if (GameStateManager.m_instance != null && GameStateManager.m_instance.IsGameOver())
         {
-            SetReadyButtonActive(false);
+            if (m_player.IsWaitingForRematch)
+            {
+                ShowWaitingForOpponent();
+                SetReadyButtonActive(false);
+            }
+            else
+            {
+                HideWaitingForOpponent();
+                SetReadyButtonActive(true);
+            }
             return;
         }
 

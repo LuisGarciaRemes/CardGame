@@ -47,6 +47,8 @@ public class PlayerManagerScript : NetworkBehaviour
     private bool m_hasReadied = false;
     private bool m_readiedForRound = false;
     private bool m_localRoundReady = false;
+    private bool m_rematchReady = false;
+    private bool m_waitingForRematch = false;
 
     private int m_drawnThisRound = 0;
     private bool m_roundDrawComplete = false;
@@ -81,6 +83,8 @@ public class PlayerManagerScript : NetworkBehaviour
         m_hasReadied = false;
         m_readiedForRound = false;
         m_localRoundReady = false;
+        m_rematchReady = false;
+        m_waitingForRematch = false;
         m_canDraw = false;
         m_canPlay = false;
         m_isDazed = false;
@@ -115,6 +119,8 @@ public class PlayerManagerScript : NetworkBehaviour
         m_hasReadied = false;
         m_readiedForRound = false;
         m_localRoundReady = false;
+        m_rematchReady = false;
+        m_waitingForRematch = false;
         m_canDraw = false;
         m_canPlay = false;
         m_isDazed = false;
@@ -731,6 +737,172 @@ public class PlayerManagerScript : NetworkBehaviour
 
         RpcSetOppPlayerReferences(opponent, opponent.m_myDeck, opponent.m_myDiscard, opponent.m_deckID, opponent.m_deckOrder);
         RpcPlayerIsReady();
+    }
+
+    public bool IsWaitingForRematch => m_waitingForRematch;
+
+    public void ReadyForRematch()
+    {
+        if (m_waitingForRematch)
+            return;
+
+        m_waitingForRematch = true;
+        CmdReadyForRematch();
+    }
+
+    [Command]
+    public void CmdReadyForRematch()
+    {
+        if (m_rematchReady || GameStateManager.m_instance == null || !GameStateManager.m_instance.IsGameOver())
+            return;
+
+        PlayerManagerScript opponent = GameStateManager.m_instance.FindOpponent(this);
+        if (opponent == null)
+            return;
+
+        m_rematchReady = true;
+        if (!opponent.m_rematchReady)
+            return;
+
+        m_rematchReady = false;
+        opponent.m_rematchReady = false;
+
+        DestroySpawnedCards(connectionToClient);
+        DestroySpawnedCards(opponent.connectionToClient);
+
+        int[] myOrder = ReshuffleDeck();
+        int[] opponentOrder = opponent.ReshuffleDeck();
+        bool attacksFirst = UnityEngine.Random.Range(0, 2) == 0;
+        PlayerManagerScript attacker = attacksFirst ? this : opponent;
+        PlayerManagerScript defender = attacksFirst ? opponent : this;
+
+        RpcStartRematch(attacker.netId, defender.netId, attacker == this ? myOrder : opponentOrder, defender == this ? myOrder : opponentOrder);
+    }
+
+    [Server]
+    private int[] ReshuffleDeck()
+    {
+        if (m_myDiscard != null)
+            m_myDiscard.ClearPile();
+
+        if (m_myDeck == null || m_characters == null || m_deckID < 0 || m_deckID >= m_characters.Count)
+            return m_deckOrder ?? Array.Empty<int>();
+
+        m_deckOrder = BuildShuffledOrder(m_characters[m_deckID].m_deckList);
+        m_myDeck.SetDeckOrder(m_deckOrder);
+        return m_deckOrder;
+    }
+
+    [ClientRpc]
+    private void RpcStartRematch(uint attackerNetId, uint defenderNetId, int[] attackerOrder, int[] defenderOrder)
+    {
+        PlayerManagerScript attacker = FindSpawnedPlayer(attackerNetId);
+        PlayerManagerScript defender = FindSpawnedPlayer(defenderNetId);
+        if (attacker == null || defender == null || GameStateManager.m_instance == null)
+            return;
+
+        attacker.ApplyRematch(attackerOrder);
+        defender.ApplyRematch(defenderOrder);
+
+        GameStateManager.m_instance.ResetMatch();
+        GameStateManager.m_instance.SetGameOver(false);
+        GameStateManager.m_instance.SetFirstPlayerChosen(true);
+        GameStateManager.m_instance.SetCurrPhase(GameStateManager.RoundPhase.RoundStart);
+        GameStateManager.m_instance.SetAttackingPlayer(attacker);
+        GameStateManager.m_instance.SetDefendingPlayer(defender);
+
+        if (HudManager.Instance != null)
+        {
+            if (HudManager.Instance.BellAnimator != null)
+                HudManager.Instance.BellAnimator.Reset();
+            if (HudManager.Instance.CountdownAnimator != null)
+                HudManager.Instance.CountdownAnimator.Reset();
+            if (HudManager.Instance.SelectHeightAndSide != null)
+                HudManager.Instance.SelectHeightAndSide.Hide();
+            if (HudManager.Instance.HighlightedCard != null)
+                HudManager.Instance.HighlightedCard.gameObject.SetActive(false);
+            if (HudManager.Instance.Controls != null)
+                HudManager.Instance.Controls.HideActionButton();
+        }
+
+        MouseControls.ResetReadyCount();
+
+        if (NetworkClient.localPlayer == null || HudManager.Instance == null)
+            return;
+
+        PlayerManagerScript local = NetworkClient.localPlayer.GetComponent<PlayerManagerScript>();
+        if (local == null)
+            return;
+
+        PlayerManagerScript other = local.GetOppPlayer();
+        if (other == null)
+            other = local == attacker ? defender : attacker;
+
+        local.RefreshMatchView(HudManager.Instance.PlayerInfo);
+        if (other != null)
+            other.RefreshMatchView(HudManager.Instance.OpponentInfo);
+
+        local.SetCardsDrawn(0);
+        local.SetCanDraw(true);
+    }
+
+    private static PlayerManagerScript FindSpawnedPlayer(uint netId)
+    {
+        if (netId == 0 || !NetworkClient.spawned.TryGetValue(netId, out NetworkIdentity identity) || identity == null)
+            return null;
+
+        return identity.GetComponent<PlayerManagerScript>();
+    }
+
+    private void ApplyRematch(int[] deckOrder)
+    {
+        m_waitingForRematch = false;
+        m_rematchReady = false;
+        m_readiedForRound = false;
+        m_localRoundReady = false;
+        m_canPlay = false;
+        m_isDazed = false;
+        m_drawnThisRound = 0;
+        m_roundDrawComplete = false;
+        m_spentStar = false;
+        m_nextStrikeUndodgeable = false;
+        m_currDaze = 0;
+        m_currStar = 0;
+        m_currHealthIndex = 0;
+        m_myHeldCard = null;
+        ClearPileChoice();
+        m_pendingFacingChoice = null;
+
+        if (m_characters != null && m_deckID >= 0 && m_deckID < m_characters.Count)
+            UpdateCharStats();
+
+        if (m_myDeck != null && deckOrder != null && deckOrder.Length > 0)
+        {
+            m_deckOrder = deckOrder;
+            m_myDeck.SetDeckOrder(deckOrder);
+            m_myDeck.SetOutline(false);
+        }
+
+        if (m_myDiscard != null)
+        {
+            m_myDiscard.ClearPile();
+            m_myDiscard.SetOutlineColor(DiscardPile.DiscardOutline.NotSelectable);
+        }
+    }
+
+    private void RefreshMatchView(PlayerInfo info)
+    {
+        if (info == null)
+            return;
+
+        if (info.Animator != null)
+            info.Animator.ResetAnimations();
+
+        if (m_characters != null && m_deckID >= 0 && m_deckID < m_characters.Count)
+            info.UpdateCharacterStats(m_characters[m_deckID]);
+
+        info.SetUnselected();
+        info.SetYellowStar();
     }
 
     [ClientRpc]
